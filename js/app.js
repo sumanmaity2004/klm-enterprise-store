@@ -756,8 +756,7 @@
         .from(".hero h1", { y: 24, opacity: 0, duration: 0.65 }, "-=0.35")
         .from(".hero .lead", { y: 16, opacity: 0, duration: 0.55 }, "-=0.4")
         .from(".hero-cta", { y: 14, opacity: 0, duration: 0.5 }, "-=0.35")
-        .from(".hero-trust .trust-card", { y: 12, opacity: 0, stagger: 0.06, duration: 0.45, clearProps: "transform,opacity" }, "-=0.3")
-        .from(".hero-prod", { y: 24, opacity: 0, stagger: 0.1, duration: 0.65, clearProps: "transform,opacity" }, "-=0.5");
+        .from(".hero-trust .trust-card", { y: 12, opacity: 0, stagger: 0.06, duration: 0.45, clearProps: "transform,opacity" }, "-=0.3");
 
       if (ScrollTrigger) {
         gsap.to(".video-bg", {
@@ -790,23 +789,10 @@
   }
   initMotion();
 
-  /* ---------- hero: rotating headline, desktop mouse parallax & graceful image fallback ---------- */
+  /* ---------- hero: rotating headline ---------- */
   function initHeroStage() {
     const hero = $(".hero");
     if (!hero) return;
-
-    // Hide missing hero cutouts gracefully without showing broken image icons
-    const cluster = $("#heroCluster");
-    const imgs = $$(".hero-prod img", hero);
-    const syncCluster = () => {
-      if (cluster && imgs.every(im => im.closest(".hero-prod")?.hidden)) cluster.hidden = true;
-    };
-    imgs.forEach(img => {
-      const wrap = img.closest(".hero-prod");
-      const hide = () => { if (wrap) wrap.hidden = true; syncCluster(); };
-      img.addEventListener("error", hide, { once: true });
-      if (img.complete && img.naturalWidth === 0) hide();
-    });
 
     // Rotating word after "Every" every ~2.5s (respects prefers-reduced-motion)
     const rotWords = $$("[data-rot] .rot-word", hero);
@@ -826,28 +812,6 @@
         clearTimeout(exitTimer);
         exitTimer = setTimeout(() => prev.classList.remove("is-exit"), 560);
       }, 2500);
-    }
-
-    // Subtle mouse-move parallax on desktop only (disabled < 768px & reduced-motion)
-    const stage = $("#heroStage");
-    if (stage && !reducedMotion && window.matchMedia("(hover: hover) and (pointer: fine)").matches) {
-      let raf = 0, tx = 0, ty = 0;
-      const apply = () => {
-        raf = 0;
-        stage.style.setProperty("--mx", tx.toFixed(3));
-        stage.style.setProperty("--my", ty.toFixed(3));
-      };
-      hero.addEventListener("pointermove", e => {
-        if (window.innerWidth < 768) return;
-        const r = hero.getBoundingClientRect();
-        tx = Math.max(-1, Math.min(1, ((e.clientX - r.left) / r.width - 0.5) * 2));
-        ty = Math.max(-1, Math.min(1, ((e.clientY - r.top) / r.height - 0.5) * 2));
-        if (!raf) raf = requestAnimationFrame(apply);
-      }, { passive: true });
-      hero.addEventListener("pointerleave", () => {
-        tx = 0; ty = 0;
-        if (!raf) raf = requestAnimationFrame(apply);
-      });
     }
   }
   initHeroStage();
