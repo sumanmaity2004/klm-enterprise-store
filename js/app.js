@@ -253,38 +253,80 @@
   $("#cartBtn").onclick = openCart; $("#cartClose").onclick = closeCart;
   $("#cartOverlay").addEventListener("mousedown", e => { if (e.target.id === "cartOverlay") closeCart(); });
 
-  /* ---------- checkout ---------- */
+  /* ---------- full-screen checkout / payment ---------- */
   function openCheckout() {
     const t = totals();
+    const summaryItems = state.cart.map(i => {
+      const p = P.find(x => x.id === i.id), k = p.packs[i.pack];
+      return `<div class="co-item"><img src="${img(p)}" alt=""><div><b>${esc(p.name)}</b><small>${esc(k.l)} × ${i.qty}</small></div><div class="co-item-price">${money(k.p * i.qty)}</div></div>`;
+    }).join("");
     $("#coContent").innerHTML = `
-      <form class="form" id="coForm">
-        <h3>Place your order</h3><p class="muted">Total ${money(t.total)} · ${t.count} item${t.count === 1 ? "" : "s"}</p>
-        <label>Full name<input name="name" required maxlength="60" autocomplete="name"></label>
-        <label>Phone number<input name="phone" required pattern="[0-9+ ]{8,15}" inputmode="tel" autocomplete="tel" placeholder="e.g. 98765 43210"></label>
-        <label>Delivery address<textarea name="addr" required rows="3" maxlength="250" autocomplete="street-address"></textarea></label>
-        <label>Notes (optional)<input name="note" maxlength="120" placeholder="Landmark, delivery time…"></label>
-        <div class="demo-note">The store will confirm your order by phone; payment is settled on delivery.</div>
-        <button class="btn btn-primary" type="submit">Confirm order · ${money(t.total)}</button>
+      <div class="co-head">
+        <p class="section-label">Checkout</p>
+        <h2>Delivery &amp; Payment</h2>
+        <p class="muted">${t.count} item${t.count === 1 ? "" : "s"} · Local delivery in 1–2 working days</p>
+      </div>
+      <form class="form co-grid" id="coForm">
+        <div class="co-panel">
+          <div class="co-step">1 · Delivery details</div>
+          <div class="form-row">
+            <label>Full name<input name="name" required maxlength="60" autocomplete="name" placeholder="Your full name"></label>
+            <label>Phone number<input name="phone" required pattern="[0-9+ ]{8,15}" inputmode="tel" autocomplete="tel" placeholder="e.g. 98765 43210"></label>
+          </div>
+          <label>Delivery address<textarea name="addr" required rows="3" maxlength="250" autocomplete="street-address" placeholder="House / flat no., street, area, PIN code"></textarea></label>
+          <label>Delivery notes (optional)<input name="note" maxlength="120" placeholder="Landmark or preferred delivery window…"></label>
+
+          <div class="co-step co-step-gap">2 · Payment method</div>
+          <div class="pay-methods">
+            <label class="pay-opt">
+              <input type="radio" name="pay" value="Cash on Delivery" checked>
+              <span class="pay-dot" aria-hidden="true"></span>
+              <span><b>Cash on Delivery</b><small>Pay in cash when your order arrives at your doorstep</small></span>
+            </label>
+            <label class="pay-opt">
+              <input type="radio" name="pay" value="UPI on Delivery">
+              <span class="pay-dot" aria-hidden="true"></span>
+              <span><b>UPI on Delivery</b><small>Scan QR code via GPay, PhonePe or Paytm at delivery</small></span>
+            </label>
+            <label class="pay-opt">
+              <input type="radio" name="pay" value="Wholesale / Office Invoice">
+              <span class="pay-dot" aria-hidden="true"></span>
+              <span><b>Office / Wholesale Settlement</b><small>For bulk and corporate accounts settled on confirmation</small></span>
+            </label>
+          </div>
+          <div class="demo-note">Our team confirms every order by phone before dispatch; no advance card charge is made online.</div>
+        </div>
+
+        <aside class="co-summary">
+          <div class="co-step">Order summary</div>
+          <div class="co-items">${summaryItems}</div>
+          <div class="sum"><span>Subtotal</span><span>${money(t.sub)}</span></div>
+          <div class="sum"><span>Delivery</span><span>${t.delivery ? money(t.delivery) : "Free"}</span></div>
+          <div class="sum total"><span>Total payable</span><span>${money(t.total)}</span></div>
+          <button class="btn btn-primary" type="submit">Confirm order · ${money(t.total)}</button>
+        </aside>
       </form>`;
-    $("#coOverlay").hidden = false; document.body.style.overflow = "hidden";
+    $("#coOverlay").hidden = false;
+    $("#coOverlay").scrollTop = 0;
+    document.body.style.overflow = "hidden";
     $("#coForm").addEventListener("submit", ev => {
       ev.preventDefault();
       const f = Object.fromEntries(new FormData(ev.target));
       const order = { id: "KLM" + Date.now().toString().slice(-6), ...f, items: state.cart.map(i => ({ ...i })), totals: t, at: new Date().toISOString() };
       try { const o = JSON.parse(localStorage.getItem("klm_orders") || "[]"); o.push(order); localStorage.setItem("klm_orders", JSON.stringify(o)); } catch (e) {}
       const lines = order.items.map(i => { const p = P.find(x => x.id === i.id), k = p.packs[i.pack]; return `<li><span>${esc(p.name)} · ${esc(k.l)} × ${i.qty}</span><b>${money(k.p * i.qty)}</b></li>`; }).join("");
-      $("#coContent").innerHTML = `<div class="ok"><div class="tick">✓</div><h3>Thank you, ${esc(f.name.split(" ")[0])}!</h3>
-        <p class="muted">Your order has been received.</p><div class="oid">${order.id}</div>
-        <ul>${lines}<li><span>Delivery</span><b>${t.delivery ? money(t.delivery) : "Free"}</b></li><li><span><b>Total</b></span><b>${money(t.total)}</b></li></ul>
-        <p class="muted">We'll call you on <b>${esc(f.phone)}</b> to confirm.</p>
-        <button class="btn btn-primary" id="coDone" style="margin-top:16px;width:100%">Continue shopping</button></div>`;
+      $("#coContent").innerHTML = `<div class="ok-screen"><div class="tick">✓</div><h3>Thank you, ${esc(f.name.split(" ")[0])}.</h3>
+        <p class="muted">Your order is confirmed for ${esc(f.pay || "Pay on Delivery")}.</p><div class="oid">${order.id}</div>
+        <ul>${lines}<li><span>Delivery</span><b>${t.delivery ? money(t.delivery) : "Free"}</b></li><li><span><b>Total payable</b></span><b>${money(t.total)}</b></li></ul>
+        <p class="muted">We'll call you on <b>${esc(f.phone)}</b> prior to dispatch.</p>
+        <button class="btn btn-primary" id="coDone">Return to collection</button></div>`;
       state.cart = []; saveCart(); renderCart();
+      $("#coOverlay").scrollTop = 0;
       $("#coDone").onclick = closeCheckout;
     });
   }
   function closeCheckout() { $("#coOverlay").hidden = true; document.body.style.overflow = ""; }
   $("#coClose").onclick = closeCheckout;
-  $("#coOverlay").addEventListener("mousedown", e => { if (e.target.id === "coOverlay") closeCheckout(); });
   document.addEventListener("keydown", e => { if (e.key === "Escape") { closeModal(); closeCart(); closeCheckout(); } });
 
   /* ---------- toast ---------- */

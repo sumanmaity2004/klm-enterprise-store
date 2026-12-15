@@ -224,12 +224,24 @@
   </aside>
 </div>
 
-<!-- Checkout modal -->
-<div class="overlay" id="coOverlay" hidden>
-  <div class="modal modal-sm" role="dialog" aria-modal="true" aria-label="Checkout">
-    <button class="x" id="coClose" aria-label="Close">×</button>
-    <div id="coContent"></div>
-  </div>
+<!-- Full-screen checkout / payment page -->
+<div class="checkout-screen" id="coOverlay" hidden role="dialog" aria-modal="true" aria-label="Checkout">
+  <header class="co-bar">
+    <div class="wrap co-bar-in">
+      <div class="logo">
+        <svg class="logo-svg" viewBox="0 0 40 40" width="32" height="32" fill="none" aria-hidden="true">
+          <rect x="1" y="1" width="38" height="38" rx="10" stroke="currentColor" stroke-opacity=".28"/>
+          <path d="M11 11v18M11 20l9-9M15.5 15.5L21 29M25 11v18h6" stroke="#d8b467" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <span class="logo-text"><b>KLM Enterprise</b><small>Secure Order &amp; Payment</small></span>
+      </div>
+      <button type="button" class="btn btn-ghost btn-sm" id="coClose">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M19 12H5M11 18l-6-6 6-6"/></svg>
+        <span>Back to store</span>
+      </button>
+    </div>
+  </header>
+  <div class="wrap co-wrap" id="coContent"></div>
 </div>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
