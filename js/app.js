@@ -85,7 +85,7 @@
         <header class="co-bar">
           <div class="wrap co-bar-in">
             <div class="logo">
-              <img class="logo-img" src="images/klm-mark.png" alt="KLM Enterprise" width="36" height="36">
+              <img class="logo-img" src="images/klm-mark.png?v=2" alt="KLM Enterprise" width="36" height="36">
               <span class="logo-text"><b>KLM Enterprise</b></span>
             </div>
             <button type="button" class="btn btn--ghost btn--sm" id="coClose">
@@ -105,7 +105,7 @@
       </button>
       <section class="chat" id="chat" hidden aria-label="KLM AI assistant">
         <header class="chat-head">
-          <div class="avatar"><img src="images/klm-mark.png" alt="KLM Assistant"></div>
+          <div class="avatar"><img src="images/klm-mark.png?v=2" alt="KLM Assistant"></div>
           <div class="chat-title"><b>KLM Assistant</b><small id="chatStatus">Ask me about products &amp; orders</small></div>
           <button id="chatClear" title="New chat" aria-label="New chat">⟲</button>
           <button id="chatClose" aria-label="Close chat">×</button>
@@ -131,7 +131,7 @@
       <div class="wrap">
         <div class="b16-panel">
           <div class="b16-head">
-            <img class="b16-logo" src="images/klm-mark.png" alt="KLM Enterprise logo">
+            <img class="b16-logo" src="images/klm-mark.png?v=2" alt="KLM Enterprise logo">
             <span class="b16-mark">KLM</span>
             <span class="b16-title">Delivery &amp; Hours</span>
           </div>
