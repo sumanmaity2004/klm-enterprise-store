@@ -73,20 +73,22 @@
     $("#resultInfo").textContent = `${list.length} product${list.length === 1 ? "" : "s"}` + (state.cat !== "all" ? ` in ${catOf(state.cat).name}` : "");
     $("#empty").hidden = list.length > 0;
     $("#grid").innerHTML = list.map(p => `
-      <article class="card">
-        <div class="card-img" data-open="${p.id}">
+      <article class="dish-card">
+        <div class="dish-photo" data-open="${p.id}">
           <img src="${img(p)}" alt="${esc(p.name)}" loading="lazy">
           <img class="alt" src="${img(p, "A")}" alt="" loading="lazy">
           <span class="qv">Quick view</span>
         </div>
-        <div class="card-body">
-          <span class="card-cat">${esc(catOf(p.cat).name)}</span>
-          <h3>${esc(p.name)}</h3>
-          <div class="rating">${stars(p.rating)} <span>${p.rating}</span> <span>(${p.reviews.toLocaleString("en-IN")})</span></div>
-          <p>${esc(p.tagline)}</p>
-          <div class="card-foot">
-            <div class="price"><small>from</small>${money(minPrice(p))}</div>
-            <button class="add" data-quick="${p.id}" aria-label="Add ${esc(p.name)} to bag">+</button>
+        <div class="dish-body">
+          <span class="dish-cat">${esc(catOf(p.cat).name)}</span>
+          <div class="dish-title-row">
+            <h3 class="h-card">${esc(p.name)}</h3>
+            <div class="dish-price"><small>from</small>${money(minPrice(p))}</div>
+          </div>
+          <p class="dish-desc">${esc(p.tagline)}</p>
+          <div class="dish-foot">
+            <div class="rating">${stars(p.rating)} <span>${p.rating}</span> <span>(${p.reviews.toLocaleString("en-IN")})</span></div>
+            <button type="button" class="add-link" data-quick="${p.id}" aria-label="Add ${esc(p.name)} to bag">+ Add to bag</button>
           </div>
         </div>
       </article>`).join("");
@@ -153,13 +155,6 @@
     const o = e.target.closest("[data-open]");
     if (o) openModal(+o.dataset.open);
   });
-  $("#grid").addEventListener("mousemove", e => {
-    const card = e.target.closest(".card");
-    if (!card) return;
-    const r = card.getBoundingClientRect();
-    card.style.setProperty("--mx", `${e.clientX - r.left}px`);
-    card.style.setProperty("--my", `${e.clientY - r.top}px`);
-  });
 
   /* ---------- product modal ---------- */
   const m = { p: null, pack: 0, qty: 1 };
@@ -216,7 +211,7 @@
     $("#cartCount").textContent = t.count;
     if (!state.cart.length) {
       $("#cartBody").innerHTML = `<div class="cart-empty"><svg viewBox="0 0 24 24" width="38" height="38" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M6 7h12l1 13H5z"/><path d="M9 7a3 3 0 0 1 6 0"/></svg><p>Your bag is currently empty.</p></div>`;
-      $("#cartFoot").innerHTML = `<button class="btn btn-ghost" id="contShop">Continue browsing</button>`;
+      $("#cartFoot").innerHTML = `<button class="btn btn--ghost" id="contShop">Continue browsing</button>`;
       return;
     }
     $("#cartBody").innerHTML = state.cart.map((i, idx) => {
@@ -233,7 +228,7 @@
       <div class="sum"><span>Subtotal</span><span>${money(t.sub)}</span></div>
       <div class="sum"><span>Delivery</span><span>${t.delivery ? money(t.delivery) : "Free"}</span></div>
       <div class="sum total"><span>Total</span><span>${money(t.total)}</span></div>
-      <button class="btn btn-primary" id="checkoutBtn">Proceed to order</button>`;
+      <button class="btn btn--primary" id="checkoutBtn">Proceed to order</button>`;
   }
   $("#cartBody").addEventListener("click", e => {
     const g = a => e.target.closest(`[${a}]`);
@@ -303,7 +298,7 @@
           <div class="sum"><span>Subtotal</span><span>${money(t.sub)}</span></div>
           <div class="sum"><span>Delivery</span><span>${t.delivery ? money(t.delivery) : "Free"}</span></div>
           <div class="sum total"><span>Total payable</span><span>${money(t.total)}</span></div>
-          <button class="btn btn-primary" type="submit">Confirm order · ${money(t.total)}</button>
+          <button class="btn btn--primary" type="submit">Confirm order · ${money(t.total)}</button>
         </aside>
       </form>`;
     $("#coOverlay").hidden = false;
@@ -319,7 +314,7 @@
         <p class="muted">Your order is confirmed for ${esc(f.pay || "Pay on Delivery")}.</p><div class="oid">${order.id}</div>
         <ul>${lines}<li><span>Delivery</span><b>${t.delivery ? money(t.delivery) : "Free"}</b></li><li><span><b>Total payable</b></span><b>${money(t.total)}</b></li></ul>
         <p class="muted">We'll call you on <b>${esc(f.phone)}</b> prior to dispatch.</p>
-        <button class="btn btn-primary" id="coDone">Return to collection</button></div>`;
+        <button class="btn btn--primary" id="coDone">Return to collection</button></div>`;
       state.cart = []; saveCart(); renderCart();
       $("#coOverlay").scrollTop = 0;
       $("#coDone").onclick = closeCheckout;
@@ -337,7 +332,12 @@
 
   renderCats(); renderGrid(); renderCart();
 
-  /* ---------- GSAP luxury motion & scroll choreography ---------- */
+  /* ---------- header compact + GSAP luxury motion ---------- */
+  const header = $("#siteHeader");
+  const onScroll = () => { if (header) header.classList.toggle("is-compact", window.scrollY > 36); };
+  window.addEventListener("scroll", onScroll, { passive: true });
+  onScroll();
+
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   function initMotion() {
     const line = $("#scrollLine");
@@ -360,11 +360,10 @@
     }
 
     const tl = gsap.timeline({ defaults: { ease: "power3.out" } });
-    tl.from(".hero-kicker", { y: 18, opacity: 0, duration: 0.65 })
-      .from(".hero h1 .h-line", { y: 34, opacity: 0, duration: 0.85, stagger: 0.12 }, "-=0.4")
+    tl.from(".hero h1 .h-line", { y: 34, opacity: 0, duration: 0.85, stagger: 0.12 })
       .from(".hero .lead", { y: 20, opacity: 0, duration: 0.7 }, "-=0.5")
       .from(".hero-cta", { y: 16, opacity: 0, duration: 0.6 }, "-=0.45")
-      .from(".scroll-cue", { opacity: 0, y: 10, duration: 0.6 }, "-=0.35");
+      .from(".hero-est", { opacity: 0, y: 10, duration: 0.55 }, "-=0.35");
 
     if (ScrollTrigger) {
       gsap.to(".video-bg video", {
@@ -384,7 +383,7 @@
         scrollTrigger: { trigger: ".brands", start: "top 86%", once: true }
       });
 
-      ScrollTrigger.batch(".card", {
+      ScrollTrigger.batch(".dish-card", {
         start: "top 90%",
         once: true,
         onEnter: batch => gsap.from(batch, {
@@ -397,14 +396,14 @@
         })
       });
 
-      gsap.from(".perk", {
+      gsap.from(".story-media, .pillar-list li", {
         y: 22,
         opacity: 0,
         duration: 0.65,
         stagger: 0.1,
         ease: "power2.out",
         clearProps: "transform,opacity",
-        scrollTrigger: { trigger: ".perks", start: "top 88%", once: true }
+        scrollTrigger: { trigger: ".story-grid", start: "top 85%", once: true }
       });
     }
 
