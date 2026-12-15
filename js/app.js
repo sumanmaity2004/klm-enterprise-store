@@ -3,6 +3,7 @@
   const $ = s => document.querySelector(s);
   const money = n => C.CURRENCY + n.toLocaleString("en-IN");
   const catOf = id => CATS.find(c => c.id === id);
+  const prodOf = id => P.find(p => p.id === id);
   const minPrice = p => Math.min(...p.packs.map(k => k.p));
   const img = (p, s) => `images/${p.id}${s || ""}.jpg`;
   const esc = s => String(s).replace(/[&<>"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
@@ -15,30 +16,142 @@
   try { state.cart = JSON.parse(localStorage.getItem("klm_cart") || "[]"); } catch (e) {}
   const saveCart = () => { try { localStorage.setItem("klm_cart", JSON.stringify(state.cart)); } catch (e) {} };
 
-  /* ---------- static bits ---------- */
+  /* ---------- dismissible notice bar ---------- */
+  try {
+    if (sessionStorage.getItem("klm_notice_closed") === "1" && $("#noticeBar")) $("#noticeBar").hidden = true;
+  } catch (e) {}
+  if ($("#noticeClose")) {
+    $("#noticeClose").onclick = () => {
+      $("#noticeBar").hidden = true;
+      try { sessionStorage.setItem("klm_notice_closed", "1"); } catch (e) {}
+    };
+  }
+
+  /* ---------- static config & contact links ---------- */
+  const phoneDigits = String(C.PHONE).replace(/\D/g, "");
+  const telHref = phoneDigits ? `tel:${C.PHONE.replace(/\s+/g, "")}` : "#contact";
+  const waHref = phoneDigits ? `https://wa.me/${phoneDigits}` : "#contact";
   if ($("#freeAbove")) $("#freeAbove").textContent = money(C.FREE_DELIVERY_ABOVE);
   if ($("#footAddr")) $("#footAddr").textContent = C.ADDRESS;
   if ($("#footPhone")) $("#footPhone").textContent = C.PHONE;
   if ($("#footEmail")) $("#footEmail").textContent = C.EMAIL;
   if ($("#year")) $("#year").textContent = new Date().getFullYear();
+  if ($("#contactAddr")) $("#contactAddr").textContent = C.ADDRESS;
+  if ($("#contactDelivery")) $("#contactDelivery").textContent = `Free above ${money(C.FREE_DELIVERY_ABOVE)}; otherwise ${money(C.DELIVERY_FEE)} flat`;
+  if ($("#contactPhoneLink")) { $("#contactPhoneLink").textContent = C.PHONE; $("#contactPhoneLink").href = telHref; }
+  if ($("#contactEmailLink")) { $("#contactEmailLink").textContent = C.EMAIL; $("#contactEmailLink").href = `mailto:${C.EMAIL}`; }
+  if ($("#contactCallBtn")) $("#contactCallBtn").href = telHref;
+  if ($("#contactWaBtn")) $("#contactWaBtn").href = waHref;
+  if ($("#mobCall")) $("#mobCall").href = telHref;
+  if ($("#mobWa")) $("#mobWa").href = waHref;
 
-  /* ---------- categories + brand filter ---------- */
+  /* ---------- card template ---------- */
+  function productCard(p) {
+    return `
+      <article class="card">
+        <div class="card-img" data-open="${p.id}">
+          <img src="${img(p)}" alt="${esc(p.name)}" loading="lazy">
+          <img class="alt" src="${img(p, "A")}" alt="" loading="lazy">
+          <span class="qv">Quick view</span>
+        </div>
+        <div class="card-body">
+          <span class="card-cat">${esc(catOf(p.cat).name)}</span>
+          <h3>${esc(p.name)}</h3>
+          <div class="rating">${stars(p.rating)} <span>${p.rating}</span> <span>(${p.reviews.toLocaleString("en-IN")})</span></div>
+          <p>${esc(p.tagline)}</p>
+          <div class="card-foot">
+            <div class="price"><small>from</small>${money(minPrice(p))}</div>
+            <button type="button" class="add-btn" data-quick="${p.id}" aria-label="Add ${esc(p.name)} to cart">Add to cart</button>
+          </div>
+        </div>
+      </article>`;
+  }
+
+  /* ---------- 4. best sellers (6 real products) ---------- */
+  const BEST_IDS = [1001, 1007, 1013, 1018, 1003, 1017];
+  if ($("#bestGrid")) {
+    $("#bestGrid").innerHTML = BEST_IDS.map(prodOf).filter(Boolean).map(productCard).join("");
+  }
+
+  /* ---------- 5. value combos (real products & exact pack prices) ---------- */
+  const COMBOS = [
+    {
+      id: "breakfast",
+      title: "Morning Brew & Breakfast",
+      items: [{ id: 1001, pack: 1 }, { id: 1017, pack: 0 }, { id: 1015, pack: 0 }]
+    },
+    {
+      id: "snack",
+      title: "Evening Snack Time",
+      items: [{ id: 1013, pack: 1 }, { id: 1007, pack: 2 }, { id: 1004, pack: 0 }]
+    },
+    {
+      id: "family",
+      title: "Family Pantry Pack",
+      items: [{ id: 1003, pack: 1 }, { id: 1018, pack: 1 }, { id: 1011, pack: 2 }]
+    }
+  ];
+  function renderCombos() {
+    if (!$("#comboGrid")) return;
+    $("#comboGrid").innerHTML = COMBOS.map(c => {
+      const resolved = c.items.map(it => {
+        const p = prodOf(it.id);
+        return { p, packIdx: it.pack, pack: p.packs[it.pack] };
+      });
+      const total = resolved.reduce((s, r) => s + r.pack.p, 0);
+      return `
+        <article class="combo-card">
+          <div class="combo-photos">
+            ${resolved.map(r => `<img src="${img(r.p)}" alt="${esc(r.p.name)}" loading="lazy">`).join("")}
+          </div>
+          <div class="combo-body">
+            <div class="combo-top">
+              <h3>${esc(c.title)}</h3>
+              <div class="combo-price">${money(total)}</div>
+            </div>
+            <ul class="combo-list">
+              ${resolved.map(r => `<li>${esc(r.p.name)} · ${esc(r.pack.l)} (${money(r.pack.p)})</li>`).join("")}
+            </ul>
+            <button type="button" class="btn btn--primary" data-combo="${c.id}">Add bundle to cart</button>
+          </div>
+        </article>`;
+    }).join("");
+  }
+  renderCombos();
+
+  /* ---------- 6. shop by category + chips ---------- */
+  const CAT_TILES = [
+    { id: "beverages", label: "Coffee & Drinks", filterType: "cat", value: "beverages", count: P.filter(p => p.cat === "beverages").length },
+    { id: "food", label: "Noodles & Meals", filterType: "cat", value: "food", count: P.filter(p => p.cat === "food").length },
+    { id: "chocolate", label: "Chocolate & Sweets", filterType: "cat", value: "chocolate", count: P.filter(p => p.cat === "chocolate").length },
+    { id: "dairy", label: "Dairy & Desserts", filterType: "cat", value: "dairy", count: P.filter(p => p.cat === "dairy").length },
+    { id: "baby", label: "Baby Food", filterType: "query", value: "cerelac", count: 1 },
+    { id: "pet", label: "Pet Care", filterType: "cat", value: "pet", count: P.filter(p => p.cat === "pet").length }
+  ];
+
   function renderCats() {
-    $("#chips").innerHTML = [{ id: "all", name: "All" }, ...CATS]
-      .map(c => `<button class="chip ${state.cat === c.id ? "active" : ""}" data-cat="${c.id}">${esc(c.name)}</button>`)
-      .join("");
+    if ($("#catCards")) {
+      $("#catCards").innerHTML = CAT_TILES.map(t => {
+        const active = t.filterType === "cat" ? (state.cat === t.value && !state.q) : state.q === t.value;
+        return `<button type="button" class="cat-card ${active ? "active" : ""}" data-tile="${t.id}"><b>${esc(t.label)}</b><small>${t.count} product${t.count === 1 ? "" : "s"}</small></button>`;
+      }).join("");
+    }
+    if ($("#chips")) {
+      $("#chips").innerHTML = [{ id: "all", name: "All" }, ...CATS]
+        .map(c => `<button type="button" class="chip ${state.cat === c.id && !state.q ? "active" : ""}" data-cat="${c.id}">${esc(c.name)}</button>`)
+        .join("");
+    }
   }
-  function syncBrandButtons() {
-    document.querySelectorAll("[data-brand]").forEach(b => {
-      b.classList.toggle("active", state.q === b.dataset.brand);
-    });
-  }
+
   function setCat(id, scroll) {
+    state.q = "";
+    if ($("#searchInput")) $("#searchInput").value = "";
     state.cat = state.cat === id && id !== "all" ? "all" : id;
     renderCats();
     renderGrid();
     if (scroll) $("#shop").scrollIntoView({ behavior: "smooth" });
   }
+
   document.addEventListener("click", e => {
     const t = e.target.closest("[data-cat]");
     if (t) {
@@ -46,18 +159,38 @@
       setCat(t.dataset.cat, t.tagName === "A");
       return;
     }
-    const brandBtn = e.target.closest("[data-brand]");
-    if (brandBtn) {
-      const term = brandBtn.dataset.brand;
-      const next = state.q === term ? "" : term;
-      state.q = next;
-      state.cat = "all";
-      $("#searchInput").value = next ? brandBtn.getAttribute("title").replace("Filter ", "") : "";
-      $("#searchDrop").hidden = true;
-      renderCats();
-      syncBrandButtons();
-      renderGrid();
-      $("#shop").scrollIntoView({ behavior: "smooth" });
+    const tile = e.target.closest("[data-tile]");
+    if (tile) {
+      const cfg = CAT_TILES.find(x => x.id === tile.dataset.tile);
+      if (!cfg) return;
+      if (cfg.filterType === "cat") {
+        setCat(cfg.value, false);
+      } else {
+        const next = state.q === cfg.value ? "" : cfg.value;
+        state.cat = "all";
+        state.q = next;
+        $("#searchInput").value = next ? "Cerelac" : "";
+        renderCats();
+        renderGrid();
+      }
+      return;
+    }
+    const comboBtn = e.target.closest("[data-combo]");
+    if (comboBtn) {
+      const c = COMBOS.find(x => x.id === comboBtn.dataset.combo);
+      if (!c) return;
+      c.items.forEach(it => addToCart(it.id, it.pack, 1, true));
+      toast(`Added ${c.title} bundle to cart`);
+      return;
+    }
+    const quick = e.target.closest("[data-quick]");
+    if (quick) {
+      addToCart(+quick.dataset.quick, 0, 1);
+      return;
+    }
+    const open = e.target.closest("[data-open]");
+    if (open) {
+      openModal(+open.dataset.open);
     }
   });
 
@@ -72,28 +205,10 @@
     if (s === "name") list.sort((a, b) => a.name.localeCompare(b.name));
     $("#resultInfo").textContent = `${list.length} product${list.length === 1 ? "" : "s"}` + (state.cat !== "all" ? ` in ${catOf(state.cat).name}` : "");
     $("#empty").hidden = list.length > 0;
-    $("#grid").innerHTML = list.map(p => `
-      <article class="dish-card">
-        <div class="dish-photo" data-open="${p.id}">
-          <img src="${img(p)}" alt="${esc(p.name)}" loading="lazy">
-          <img class="alt" src="${img(p, "A")}" alt="" loading="lazy">
-          <span class="qv">Quick view</span>
-        </div>
-        <div class="dish-body">
-          <span class="dish-cat">${esc(catOf(p.cat).name)}</span>
-          <div class="dish-title-row">
-            <h3 class="h-card">${esc(p.name)}</h3>
-            <div class="dish-price"><small>from</small>${money(minPrice(p))}</div>
-          </div>
-          <p class="dish-desc">${esc(p.tagline)}</p>
-          <div class="dish-foot">
-            <div class="rating">${stars(p.rating)} <span>${p.rating}</span> <span>(${p.reviews.toLocaleString("en-IN")})</span></div>
-            <button type="button" class="add-link" data-quick="${p.id}" aria-label="Add ${esc(p.name)} to bag">+ Add to bag</button>
-          </div>
-        </div>
-      </article>`).join("");
+    $("#grid").innerHTML = list.map(productCard).join("");
   }
 
+  /* ---------- search bar & live dropdown ---------- */
   function renderSearchDrop() {
     const drop = $("#searchDrop");
     if (!state.q) { drop.hidden = true; drop.innerHTML = ""; return; }
@@ -112,15 +227,15 @@
             <small>${esc(catOf(p.cat).name)} · <em>from ${money(minPrice(p))}</em></small>
           </div>
         </button>
-        <button type="button" class="sd-add" data-sd-add="${p.id}" aria-label="Add ${esc(p.name)} to bag">+</button>
-      </div>`).join("") + `<button type="button" class="sd-all" id="sdAll">View ${hits.length} result${hits.length === 1 ? "" : "s"} in collection ↓</button>`;
+        <button type="button" class="sd-add" data-sd-add="${p.id}" aria-label="Add ${esc(p.name)} to cart">+</button>
+      </div>`).join("") + `<button type="button" class="sd-all" id="sdAll">View ${hits.length} result${hits.length === 1 ? "" : "s"} in shop ↓</button>`;
     drop.hidden = false;
   }
 
   function onSearchInput() {
     state.q = norm($("#searchInput").value.trim());
-    if (state.q && state.cat !== "all") { state.cat = "all"; renderCats(); }
-    syncBrandButtons();
+    if (state.q && state.cat !== "all") state.cat = "all";
+    renderCats();
     renderGrid();
     renderSearchDrop();
   }
@@ -147,19 +262,13 @@
   $("#sortSelect").addEventListener("change", e => { state.sort = e.target.value; renderGrid(); });
   $("#resetFilters").addEventListener("click", () => {
     state.q = ""; state.cat = "all"; $("#searchInput").value = ""; $("#searchDrop").hidden = true;
-    syncBrandButtons(); renderCats(); renderGrid();
-  });
-  $("#grid").addEventListener("click", e => {
-    const q = e.target.closest("[data-quick]");
-    if (q) { addToCart(+q.dataset.quick, 0, 1); return; }
-    const o = e.target.closest("[data-open]");
-    if (o) openModal(+o.dataset.open);
+    renderCats(); renderGrid();
   });
 
   /* ---------- product modal ---------- */
   const m = { p: null, pack: 0, qty: 1 };
   function openModal(id, pack) {
-    const p = P.find(x => x.id === id); if (!p) return;
+    const p = prodOf(id); if (!p) return;
     m.p = p; m.pack = pack || 0; m.qty = 1;
     $("#mCat").textContent = catOf(p.cat).name;
     $("#mTitle").textContent = p.name;
@@ -192,30 +301,31 @@
   $("#modalOverlay").addEventListener("mousedown", e => { if (e.target.id === "modalOverlay") closeModal(); });
 
   /* ---------- cart ---------- */
-  function addToCart(id, pack, qty) {
+  function addToCart(id, pack, qty, silent) {
     const ex = state.cart.find(i => i.id === id && i.pack === pack);
     if (ex) ex.qty = Math.min(99, ex.qty + qty); else state.cart.push({ id, pack, qty });
     saveCart(); renderCart();
-    const p = P.find(x => x.id === id);
-    toast(`Added ${p.name} · ${p.packs[pack].l}`);
+    const p = prodOf(id);
+    if (!silent) toast(`Added ${p.name} · ${p.packs[pack].l}`);
     const b = $("#cartBtn"); b.classList.remove("bump"); void b.offsetWidth; b.classList.add("bump");
   }
   const totals = () => {
-    const sub = state.cart.reduce((s, i) => s + P.find(p => p.id === i.id).packs[i.pack].p * i.qty, 0);
+    const sub = state.cart.reduce((s, i) => s + prodOf(i.id).packs[i.pack].p * i.qty, 0);
     const delivery = sub === 0 || sub >= C.FREE_DELIVERY_ABOVE ? 0 : C.DELIVERY_FEE;
     return { sub, delivery, total: sub + delivery, count: state.cart.reduce((s, i) => s + i.qty, 0) };
   };
   function renderCart() {
-    state.cart = state.cart.filter(i => P.find(p => p.id === i.id) && P.find(p => p.id === i.id).packs[i.pack]);
+    state.cart = state.cart.filter(i => prodOf(i.id) && prodOf(i.id).packs[i.pack]);
     const t = totals();
     $("#cartCount").textContent = t.count;
+    if ($("#mobCartCount")) $("#mobCartCount").textContent = t.count;
     if (!state.cart.length) {
-      $("#cartBody").innerHTML = `<div class="cart-empty"><svg viewBox="0 0 24 24" width="38" height="38" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M6 7h12l1 13H5z"/><path d="M9 7a3 3 0 0 1 6 0"/></svg><p>Your bag is currently empty.</p></div>`;
-      $("#cartFoot").innerHTML = `<button class="btn btn--ghost" id="contShop">Continue browsing</button>`;
+      $("#cartBody").innerHTML = `<div class="cart-empty"><svg viewBox="0 0 24 24" width="38" height="38" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M6 7h12l1 13H5z"/><path d="M9 7a3 3 0 0 1 6 0"/></svg><p>Your cart is empty.</p></div>`;
+      $("#cartFoot").innerHTML = `<button class="btn btn--ghost" id="contShop">Continue shopping</button>`;
       return;
     }
     $("#cartBody").innerHTML = state.cart.map((i, idx) => {
-      const p = P.find(x => x.id === i.id), k = p.packs[i.pack];
+      const p = prodOf(i.id), k = p.packs[i.pack];
       return `<div class="ci"><img src="${img(p)}" alt="">
         <div><b>${esc(p.name)}</b><small>${esc(k.l)} · ${money(k.p)}</small>
           <div class="qty"><button data-dec="${idx}" aria-label="Decrease">−</button><span>${i.qty}</span><button data-inc="${idx}" aria-label="Increase">+</button></div>
@@ -224,11 +334,11 @@
     }).join("");
     const need = C.FREE_DELIVERY_ABOVE - t.sub;
     $("#cartFoot").innerHTML = `
-      ${need > 0 ? `<div class="free-note">Add ${money(need)} more for complimentary delivery</div>` : `<div class="free-note">Complimentary local delivery unlocked</div>`}
+      ${need > 0 ? `<div class="free-note">Add ${money(need)} more for free delivery</div>` : `<div class="free-note">Free local delivery unlocked</div>`}
       <div class="sum"><span>Subtotal</span><span>${money(t.sub)}</span></div>
       <div class="sum"><span>Delivery</span><span>${t.delivery ? money(t.delivery) : "Free"}</span></div>
       <div class="sum total"><span>Total</span><span>${money(t.total)}</span></div>
-      <button class="btn btn--primary" id="checkoutBtn">Proceed to order</button>`;
+      <button class="btn btn--primary" id="checkoutBtn">Proceed to checkout</button>`;
   }
   $("#cartBody").addEventListener("click", e => {
     const g = a => e.target.closest(`[${a}]`);
@@ -245,21 +355,23 @@
   });
   const openCart = () => { renderCart(); $("#cartOverlay").hidden = false; document.body.style.overflow = "hidden"; };
   const closeCart = () => { $("#cartOverlay").hidden = true; document.body.style.overflow = ""; };
-  $("#cartBtn").onclick = openCart; $("#cartClose").onclick = closeCart;
+  $("#cartBtn").onclick = openCart;
+  if ($("#mobCart")) $("#mobCart").onclick = openCart;
+  $("#cartClose").onclick = closeCart;
   $("#cartOverlay").addEventListener("mousedown", e => { if (e.target.id === "cartOverlay") closeCart(); });
 
   /* ---------- full-screen checkout / payment ---------- */
   function openCheckout() {
     const t = totals();
     const summaryItems = state.cart.map(i => {
-      const p = P.find(x => x.id === i.id), k = p.packs[i.pack];
+      const p = prodOf(i.id), k = p.packs[i.pack];
       return `<div class="co-item"><img src="${img(p)}" alt=""><div><b>${esc(p.name)}</b><small>${esc(k.l)} × ${i.qty}</small></div><div class="co-item-price">${money(k.p * i.qty)}</div></div>`;
     }).join("");
     $("#coContent").innerHTML = `
       <div class="co-head">
-        <p class="section-label">Checkout</p>
+        <p class="eyebrow" style="color:var(--gold)">Checkout</p>
         <h2>Delivery &amp; Payment</h2>
-        <p class="muted">${t.count} item${t.count === 1 ? "" : "s"} · Local delivery in 1–2 working days</p>
+        <p>${t.count} item${t.count === 1 ? "" : "s"} · Local delivery in 1–2 working days</p>
       </div>
       <form class="form co-grid" id="coForm">
         <div class="co-panel">
@@ -284,12 +396,12 @@
               <span><b>UPI on Delivery</b><small>Scan QR code via GPay, PhonePe or Paytm at delivery</small></span>
             </label>
             <label class="pay-opt">
-              <input type="radio" name="pay" value="Wholesale / Office Invoice">
+              <input type="radio" name="pay" value="Wholesale / Office Settlement">
               <span class="pay-dot" aria-hidden="true"></span>
-              <span><b>Office / Wholesale Settlement</b><small>For bulk and corporate accounts settled on confirmation</small></span>
+              <span><b>Wholesale / Office Settlement</b><small>For bulk and corporate accounts settled on confirmation</small></span>
             </label>
           </div>
-          <div class="demo-note">Our team confirms every order by phone before dispatch; no advance card charge is made online.</div>
+          <div class="demo-note">Our shop confirms every order by phone before dispatch; payment is settled on delivery.</div>
         </div>
 
         <aside class="co-summary">
@@ -309,12 +421,12 @@
       const f = Object.fromEntries(new FormData(ev.target));
       const order = { id: "KLM" + Date.now().toString().slice(-6), ...f, items: state.cart.map(i => ({ ...i })), totals: t, at: new Date().toISOString() };
       try { const o = JSON.parse(localStorage.getItem("klm_orders") || "[]"); o.push(order); localStorage.setItem("klm_orders", JSON.stringify(o)); } catch (e) {}
-      const lines = order.items.map(i => { const p = P.find(x => x.id === i.id), k = p.packs[i.pack]; return `<li><span>${esc(p.name)} · ${esc(k.l)} × ${i.qty}</span><b>${money(k.p * i.qty)}</b></li>`; }).join("");
-      $("#coContent").innerHTML = `<div class="ok-screen"><div class="tick">✓</div><h3>Thank you, ${esc(f.name.split(" ")[0])}.</h3>
-        <p class="muted">Your order is confirmed for ${esc(f.pay || "Pay on Delivery")}.</p><div class="oid">${order.id}</div>
+      const lines = order.items.map(i => { const p = prodOf(i.id), k = p.packs[i.pack]; return `<li><span>${esc(p.name)} · ${esc(k.l)} × ${i.qty}</span><b>${money(k.p * i.qty)}</b></li>`; }).join("");
+      $("#coContent").innerHTML = `<div class="ok-screen"><div class="tick">✓</div><h3>Thank you, ${esc(f.name.split(" ")[0])}!</h3>
+        <p class="muted">Your order is confirmed for ${esc(f.pay || "Cash on Delivery")}.</p><div class="oid">${order.id}</div>
         <ul>${lines}<li><span>Delivery</span><b>${t.delivery ? money(t.delivery) : "Free"}</b></li><li><span><b>Total payable</b></span><b>${money(t.total)}</b></li></ul>
         <p class="muted">We'll call you on <b>${esc(f.phone)}</b> prior to dispatch.</p>
-        <button class="btn btn--primary" id="coDone">Return to collection</button></div>`;
+        <button class="btn btn--primary" id="coDone">Return to store</button></div>`;
       state.cart = []; saveCart(); renderCart();
       $("#coOverlay").scrollTop = 0;
       $("#coDone").onclick = closeCheckout;
@@ -332,7 +444,7 @@
 
   renderCats(); renderGrid(); renderCart();
 
-  /* ---------- header compact + GSAP luxury motion ---------- */
+  /* ---------- header compact + subtle GSAP fade-up ---------- */
   const header = $("#siteHeader");
   const onScroll = () => { if (header) header.classList.toggle("is-compact", window.scrollY > 36); };
   window.addEventListener("scroll", onScroll, { passive: true });
@@ -360,62 +472,32 @@
     }
 
     const tl = gsap.timeline({ defaults: { ease: "power3.out" } });
-    tl.from(".hero h1 .h-line", { y: 34, opacity: 0, duration: 0.85, stagger: 0.12 })
-      .from(".hero .lead", { y: 20, opacity: 0, duration: 0.7 }, "-=0.5")
-      .from(".hero-cta", { y: 16, opacity: 0, duration: 0.6 }, "-=0.45")
-      .from(".hero-est", { opacity: 0, y: 10, duration: 0.55 }, "-=0.35");
+    tl.from(".hero-kicker", { y: 16, opacity: 0, duration: 0.55 })
+      .from(".hero h1", { y: 28, opacity: 0, duration: 0.75 }, "-=0.35")
+      .from(".hero .lead", { y: 18, opacity: 0, duration: 0.65 }, "-=0.45")
+      .from(".hero-cta", { y: 14, opacity: 0, duration: 0.55 }, "-=0.4");
 
     if (ScrollTrigger) {
       gsap.to(".video-bg video", {
-        yPercent: 12,
-        scale: 1.12,
+        yPercent: 10,
+        scale: 1.1,
         ease: "none",
         scrollTrigger: { trigger: ".hero", start: "top top", end: "bottom top", scrub: true }
       });
 
-      gsap.from(".brand-logo", {
-        y: 16,
-        opacity: 0,
-        duration: 0.6,
-        stagger: 0.06,
-        ease: "power2.out",
-        clearProps: "transform,opacity",
-        scrollTrigger: { trigger: ".brands", start: "top 86%", once: true }
-      });
-
-      ScrollTrigger.batch(".dish-card", {
+      ScrollTrigger.batch(".reveal, .card, .combo-card", {
         start: "top 90%",
         once: true,
         onEnter: batch => gsap.from(batch, {
-          y: 28,
+          y: 22,
           opacity: 0,
-          duration: 0.65,
+          duration: 0.6,
           stagger: 0.05,
-          ease: "power3.out",
+          ease: "power2.out",
           clearProps: "transform,opacity"
         })
       });
-
-      gsap.from(".story-media, .pillar-list li", {
-        y: 22,
-        opacity: 0,
-        duration: 0.65,
-        stagger: 0.1,
-        ease: "power2.out",
-        clearProps: "transform,opacity",
-        scrollTrigger: { trigger: ".story-grid", start: "top 85%", once: true }
-      });
     }
-
-    document.querySelectorAll(".magnetic").forEach(btn => {
-      btn.addEventListener("mousemove", e => {
-        const r = btn.getBoundingClientRect();
-        gsap.to(btn, { x: (e.clientX - r.left - r.width / 2) * 0.2, y: (e.clientY - r.top - r.height / 2) * 0.2, duration: 0.3, ease: "power2.out" });
-      });
-      btn.addEventListener("mouseleave", () => {
-        gsap.to(btn, { x: 0, y: 0, duration: 0.45, ease: "elastic.out(1, 0.5)" });
-      });
-    });
   }
   initMotion();
 })();
