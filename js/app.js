@@ -85,10 +85,7 @@
         <header class="co-bar">
           <div class="wrap co-bar-in">
             <div class="logo">
-              <svg class="logo-svg" viewBox="0 0 40 40" width="34" height="34" fill="none" aria-hidden="true">
-                <rect x="1" y="1" width="38" height="38" rx="10" stroke="currentColor" stroke-opacity=".28"/>
-                <text x="20" y="24.5" text-anchor="middle" fill="#C9973F" font-family="'Playfair Display',Georgia,serif" font-weight="700" font-size="13" letter-spacing=".5">KLM</text>
-              </svg>
+              <img class="logo-img" src="images/klm-mark.png" alt="KLM Enterprise" width="36" height="36">
               <span class="logo-text"><b>KLM Enterprise</b></span>
             </div>
             <button type="button" class="btn btn--ghost btn--sm" id="coClose">
@@ -108,7 +105,7 @@
       </button>
       <section class="chat" id="chat" hidden aria-label="KLM AI assistant">
         <header class="chat-head">
-          <div class="avatar">K</div>
+          <div class="avatar"><img src="images/klm-mark.png" alt="KLM Assistant"></div>
           <div class="chat-title"><b>KLM Assistant</b><small id="chatStatus">Ask me about products &amp; orders</small></div>
           <button id="chatClear" title="New chat" aria-label="New chat">⟲</button>
           <button id="chatClose" aria-label="Close chat">×</button>
@@ -134,7 +131,7 @@
       <div class="wrap">
         <div class="b16-panel">
           <div class="b16-head">
-            <span class="b16-badge" aria-hidden="true">K</span>
+            <img class="b16-logo" src="images/klm-mark.png" alt="KLM Enterprise logo">
             <span class="b16-mark">KLM</span>
             <span class="b16-title">Delivery &amp; Hours</span>
           </div>
