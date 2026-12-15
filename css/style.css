@@ -119,19 +119,30 @@ button{background:none;border:0;cursor:pointer}
 .video-scrim{position:absolute;inset:0;background:
   linear-gradient(180deg,rgba(14,7,4,.2) 0%,transparent 18%),
   linear-gradient(18deg,rgba(14,7,4,.74) 0%,rgba(14,7,4,.22) 34%,transparent 58%)}
-.hero-in{position:relative;z-index:2;width:100%;text-align:left;padding:6rem 0 1.65rem}
-.hero-copy{position:relative;max-width:520px;margin:0;padding-left:1.3rem}
+.hero-in{position:relative;z-index:2;width:100%;text-align:left;padding:5.5rem 0 1.75rem}
+.hero-copy{position:relative;max-width:560px;margin:0;padding-left:1.45rem}
 .hero-copy::before{
-  content:"";position:absolute;left:0;top:-10px;bottom:-12px;width:1.5px;border-radius:2px;
-  background:linear-gradient(180deg,rgba(243,203,120,.96) 0%,rgba(201,151,63,.7) 68%,transparent 100%);
-  box-shadow:0 0 10px rgba(243,203,120,.32)
+  content:"";position:absolute;left:0;top:4px;bottom:4px;width:1.5px;border-radius:99px;
+  background:linear-gradient(180deg,#f6d992 0%,#c9973f 42%,rgba(243,203,120,.95) 68%,rgba(201,151,63,.22) 100%);
+  background-size:100% 220%;
+  animation:goldRail 4.5s ease-in-out infinite alternate;
+  box-shadow:0 0 12px rgba(243,203,120,.42)
 }
-.hero-kicker{font-size:.7rem;text-transform:uppercase;letter-spacing:.2em;color:rgba(246,216,154,.92);font-weight:500;margin-bottom:7px;text-shadow:0 2px 12px rgba(0,0,0,.45)}
-.hero h1{font-family:var(--display);font-weight:600;font-size:clamp(2.25rem,4.5vw,3.65rem);line-height:1.03;letter-spacing:-.03em;color:rgba(255,253,249,.97);text-shadow:0 4px 24px rgba(0,0,0,.45)}
+.hero-copy::after{
+  content:"";position:absolute;left:-2.75px;top:3px;width:7px;height:7px;border-radius:1.5px;
+  transform:rotate(45deg);
+  background:#f6d992;
+  box-shadow:0 0 12px rgba(246,217,146,.85)
+}
+@keyframes goldRail{0%{background-position:0 0}100%{background-position:0 100%}}
+.hero-kicker{font-size:.7rem;text-transform:uppercase;letter-spacing:.2em;color:rgba(246,216,154,.94);font-weight:500;margin-bottom:8px;text-shadow:0 2px 12px rgba(0,0,0,.45)}
+.hero h1{font-family:var(--display);font-weight:600;font-size:clamp(2.3rem,4.5vw,3.65rem);line-height:1.03;letter-spacing:-.03em;color:rgba(255,253,249,.97);text-shadow:0 4px 24px rgba(0,0,0,.45)}
 .hero h1 em{font-style:italic;color:#f3cb78;font-weight:600}
-.lead{margin:.65rem 0 1.2rem;max-width:31rem;font-size:clamp(.9rem,1.1vw,.98rem);line-height:1.52;font-weight:400;color:rgba(255,250,244,.88);text-shadow:0 2px 14px rgba(0,0,0,.5)}
+.lead{margin:.7rem 0 1.2rem;max-width:32rem;font-size:clamp(.9rem,1.1vw,.98rem);line-height:1.54;font-weight:400;color:rgba(255,250,244,.88);text-shadow:0 2px 14px rgba(0,0,0,.5)}
 .hero-cta{display:flex;justify-content:flex-start;align-items:center;gap:10px;flex-wrap:wrap}
 .hero-cta .btn{min-height:41px;padding:9px 22px;font-size:.88rem}
+.hero-meta{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-top:1.05rem;padding-top:.8rem;border-top:1px solid rgba(246,216,154,.2);font-size:.76rem;letter-spacing:.03em;color:rgba(255,244,228,.84);text-shadow:0 1px 10px rgba(0,0,0,.55)}
+.hero-meta i{width:3px;height:3px;border-radius:50%;background:rgba(243,203,120,.85);flex-shrink:0}
 
 /* Shop Hero: cocoa split editorial banner */
 .hero-shop{padding:120px 0 64px;background:radial-gradient(680px 380px at 88% 20%,rgba(201,151,63,.16),transparent 65%),linear-gradient(160deg,#1A0E09 0%,#28160E 100%);border-bottom:1px solid var(--line-dark)}

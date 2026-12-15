@@ -755,7 +755,8 @@
       tl.from(".hero-kicker", { y: 16, opacity: 0, duration: 0.55 })
         .from(".hero h1", { y: 26, opacity: 0, duration: 0.7 }, "-=0.35")
         .from(".hero .lead", { y: 16, opacity: 0, duration: 0.6 }, "-=0.4")
-        .from(".hero-cta", { y: 14, opacity: 0, duration: 0.5 }, "-=0.35");
+        .from(".hero-cta", { y: 14, opacity: 0, duration: 0.5 }, "-=0.35")
+        .from(".hero-meta", { y: 10, opacity: 0, duration: 0.45 }, "-=0.3");
 
       if (ScrollTrigger) {
         gsap.to(".video-bg video", {
