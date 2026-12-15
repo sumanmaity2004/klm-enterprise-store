@@ -16,30 +16,49 @@
   const saveCart = () => { try { localStorage.setItem("klm_cart", JSON.stringify(state.cart)); } catch (e) {} };
 
   /* ---------- static bits ---------- */
-  $("#freeAbove").textContent = money(C.FREE_DELIVERY_ABOVE);
-  $("#footAddr").textContent = C.ADDRESS;
-  $("#footPhone").textContent = "📞 " + C.PHONE;
-  $("#footEmail").textContent = "✉ " + C.EMAIL;
-  $("#year").textContent = new Date().getFullYear();
-  const mq = P.map(p => `<span>${esc(p.name)}</span><i>✦</i>`).join("");
-  $("#marqueeTrack").innerHTML = mq + mq;
+  if ($("#freeAbove")) $("#freeAbove").textContent = money(C.FREE_DELIVERY_ABOVE);
+  if ($("#footAddr")) $("#footAddr").textContent = C.ADDRESS;
+  if ($("#footPhone")) $("#footPhone").textContent = C.PHONE;
+  if ($("#footEmail")) $("#footEmail").textContent = C.EMAIL;
+  if ($("#year")) $("#year").textContent = new Date().getFullYear();
 
-  /* ---------- categories + chips ---------- */
+  /* ---------- categories + brand filter ---------- */
   function renderCats() {
-    $("#catGrid").innerHTML = CATS.map(c => {
-      const n = P.filter(p => p.cat === c.id).length;
-      return `<button class="cat ${state.cat === c.id ? "active" : ""}" style="--c:${c.color}" data-cat="${c.id}"><div class="e">${c.emoji}</div><b>${c.name}</b><small>${n} products</small></button>`;
-    }).join("");
-    $("#chips").innerHTML = [{ id: "all", name: "All" }, ...CATS].map(c => `<button class="chip ${state.cat === c.id ? "active" : ""}" data-cat="${c.id}">${c.name}</button>`).join("");
+    $("#chips").innerHTML = [{ id: "all", name: "All" }, ...CATS]
+      .map(c => `<button class="chip ${state.cat === c.id ? "active" : ""}" data-cat="${c.id}">${esc(c.name)}</button>`)
+      .join("");
+  }
+  function syncBrandButtons() {
+    document.querySelectorAll("[data-brand]").forEach(b => {
+      b.classList.toggle("active", state.q === b.dataset.brand);
+    });
   }
   function setCat(id, scroll) {
     state.cat = state.cat === id && id !== "all" ? "all" : id;
-    renderCats(); renderGrid();
+    renderCats();
+    renderGrid();
     if (scroll) $("#shop").scrollIntoView({ behavior: "smooth" });
   }
   document.addEventListener("click", e => {
     const t = e.target.closest("[data-cat]");
-    if (t) { e.preventDefault(); setCat(t.dataset.cat, t.classList.contains("cat") || t.tagName === "A"); }
+    if (t) {
+      e.preventDefault();
+      setCat(t.dataset.cat, t.tagName === "A");
+      return;
+    }
+    const brandBtn = e.target.closest("[data-brand]");
+    if (brandBtn) {
+      const term = brandBtn.dataset.brand;
+      const next = state.q === term ? "" : term;
+      state.q = next;
+      state.cat = "all";
+      $("#searchInput").value = next ? brandBtn.getAttribute("title").replace("Filter ", "") : "";
+      $("#searchDrop").hidden = true;
+      renderCats();
+      syncBrandButtons();
+      renderGrid();
+      $("#shop").scrollIntoView({ behavior: "smooth" });
+    }
   });
 
   /* ---------- grid ---------- */
@@ -53,26 +72,26 @@
     if (s === "name") list.sort((a, b) => a.name.localeCompare(b.name));
     $("#resultInfo").textContent = `${list.length} product${list.length === 1 ? "" : "s"}` + (state.cat !== "all" ? ` in ${catOf(state.cat).name}` : "");
     $("#empty").hidden = list.length > 0;
-    $("#grid").innerHTML = list.map((p, i) => `
-      <article class="card" style="animation-delay:${Math.min(i, 12) * 40}ms">
+    $("#grid").innerHTML = list.map(p => `
+      <article class="card">
         <div class="card-img" data-open="${p.id}">
-          ${p.badge ? `<span class="badge">${esc(p.badge)}</span>` : ""}
           <img src="${img(p)}" alt="${esc(p.name)}" loading="lazy">
           <img class="alt" src="${img(p, "A")}" alt="" loading="lazy">
           <span class="qv">Quick view</span>
         </div>
         <div class="card-body">
-          <span class="card-cat">${catOf(p.cat).name}</span>
+          <span class="card-cat">${esc(catOf(p.cat).name)}</span>
           <h3>${esc(p.name)}</h3>
-          <div class="rating">${stars(p.rating)} <span>${p.rating}</span> <span class="muted">(${p.reviews.toLocaleString("en-IN")})</span></div>
+          <div class="rating">${stars(p.rating)} <span>${p.rating}</span> <span>(${p.reviews.toLocaleString("en-IN")})</span></div>
           <p>${esc(p.tagline)}</p>
           <div class="card-foot">
             <div class="price"><small>from</small>${money(minPrice(p))}</div>
-            <button class="add" data-quick="${p.id}" aria-label="Add ${esc(p.name)} to cart">+</button>
+            <button class="add" data-quick="${p.id}" aria-label="Add ${esc(p.name)} to bag">+</button>
           </div>
         </div>
       </article>`).join("");
   }
+
   function renderSearchDrop() {
     const drop = $("#searchDrop");
     if (!state.q) { drop.hidden = true; drop.innerHTML = ""; return; }
@@ -88,16 +107,18 @@
           <img src="${img(p)}" alt="">
           <div class="sd-info">
             <b>${esc(p.name)}</b>
-            <small>${catOf(p.cat).name} · <em>from ${money(minPrice(p))}</em></small>
+            <small>${esc(catOf(p.cat).name)} · <em>from ${money(minPrice(p))}</em></small>
           </div>
         </button>
-        <button type="button" class="sd-add" data-sd-add="${p.id}" aria-label="Add ${esc(p.name)} to cart">+</button>
-      </div>`).join("") + `<button type="button" class="sd-all" id="sdAll">View ${hits.length} result${hits.length === 1 ? "" : "s"} in shop ↓</button>`;
+        <button type="button" class="sd-add" data-sd-add="${p.id}" aria-label="Add ${esc(p.name)} to bag">+</button>
+      </div>`).join("") + `<button type="button" class="sd-all" id="sdAll">View ${hits.length} result${hits.length === 1 ? "" : "s"} in collection ↓</button>`;
     drop.hidden = false;
   }
+
   function onSearchInput() {
     state.q = norm($("#searchInput").value.trim());
     if (state.q && state.cat !== "all") { state.cat = "all"; renderCats(); }
+    syncBrandButtons();
     renderGrid();
     renderSearchDrop();
   }
@@ -122,12 +143,22 @@
   });
   document.addEventListener("click", e => { if (!e.target.closest(".search")) $("#searchDrop").hidden = true; });
   $("#sortSelect").addEventListener("change", e => { state.sort = e.target.value; renderGrid(); });
-  $("#resetFilters").addEventListener("click", () => { state.q = ""; state.cat = "all"; $("#searchInput").value = ""; $("#searchDrop").hidden = true; renderCats(); renderGrid(); });
+  $("#resetFilters").addEventListener("click", () => {
+    state.q = ""; state.cat = "all"; $("#searchInput").value = ""; $("#searchDrop").hidden = true;
+    syncBrandButtons(); renderCats(); renderGrid();
+  });
   $("#grid").addEventListener("click", e => {
     const q = e.target.closest("[data-quick]");
     if (q) { addToCart(+q.dataset.quick, 0, 1); return; }
     const o = e.target.closest("[data-open]");
     if (o) openModal(+o.dataset.open);
+  });
+  $("#grid").addEventListener("mousemove", e => {
+    const card = e.target.closest(".card");
+    if (!card) return;
+    const r = card.getBoundingClientRect();
+    card.style.setProperty("--mx", `${e.clientX - r.left}px`);
+    card.style.setProperty("--my", `${e.clientY - r.top}px`);
   });
 
   /* ---------- product modal ---------- */
@@ -184,8 +215,8 @@
     const t = totals();
     $("#cartCount").textContent = t.count;
     if (!state.cart.length) {
-      $("#cartBody").innerHTML = `<div class="cart-empty"><big>🛒</big><p>Your cart is empty.</p><p>Add something tasty!</p></div>`;
-      $("#cartFoot").innerHTML = `<button class="btn btn-ghost" id="contShop">Continue shopping</button>`;
+      $("#cartBody").innerHTML = `<div class="cart-empty"><svg viewBox="0 0 24 24" width="38" height="38" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M6 7h12l1 13H5z"/><path d="M9 7a3 3 0 0 1 6 0"/></svg><p>Your bag is currently empty.</p></div>`;
+      $("#cartFoot").innerHTML = `<button class="btn btn-ghost" id="contShop">Continue browsing</button>`;
       return;
     }
     $("#cartBody").innerHTML = state.cart.map((i, idx) => {
@@ -198,11 +229,11 @@
     }).join("");
     const need = C.FREE_DELIVERY_ABOVE - t.sub;
     $("#cartFoot").innerHTML = `
-      ${need > 0 ? `<div class="free-note">Add ${money(need)} more for free delivery</div>` : `<div class="free-note">🎉 You've unlocked free delivery</div>`}
+      ${need > 0 ? `<div class="free-note">Add ${money(need)} more for complimentary delivery</div>` : `<div class="free-note">Complimentary local delivery unlocked</div>`}
       <div class="sum"><span>Subtotal</span><span>${money(t.sub)}</span></div>
       <div class="sum"><span>Delivery</span><span>${t.delivery ? money(t.delivery) : "Free"}</span></div>
       <div class="sum total"><span>Total</span><span>${money(t.total)}</span></div>
-      <button class="btn btn-primary" id="checkoutBtn">Checkout</button>`;
+      <button class="btn btn-primary" id="checkoutBtn">Proceed to order</button>`;
   }
   $("#cartBody").addEventListener("click", e => {
     const g = a => e.target.closest(`[${a}]`);
@@ -222,7 +253,7 @@
   $("#cartBtn").onclick = openCart; $("#cartClose").onclick = closeCart;
   $("#cartOverlay").addEventListener("mousedown", e => { if (e.target.id === "cartOverlay") closeCart(); });
 
-  /* ---------- checkout (no payment, no backend) ---------- */
+  /* ---------- checkout ---------- */
   function openCheckout() {
     const t = totals();
     $("#coContent").innerHTML = `
@@ -232,7 +263,7 @@
         <label>Phone number<input name="phone" required pattern="[0-9+ ]{8,15}" inputmode="tel" autocomplete="tel" placeholder="e.g. 98765 43210"></label>
         <label>Delivery address<textarea name="addr" required rows="3" maxlength="250" autocomplete="street-address"></textarea></label>
         <label>Notes (optional)<input name="note" maxlength="120" placeholder="Landmark, delivery time…"></label>
-        <div class="demo-note">💡 Demo store: no online payment. The shop will confirm your order by phone and you pay on delivery.</div>
+        <div class="demo-note">The store will confirm your order by phone; payment is settled on delivery.</div>
         <button class="btn btn-primary" type="submit">Confirm order · ${money(t.total)}</button>
       </form>`;
     $("#coOverlay").hidden = false; document.body.style.overflow = "hidden";
@@ -245,7 +276,7 @@
       $("#coContent").innerHTML = `<div class="ok"><div class="tick">✓</div><h3>Thank you, ${esc(f.name.split(" ")[0])}!</h3>
         <p class="muted">Your order has been received.</p><div class="oid">${order.id}</div>
         <ul>${lines}<li><span>Delivery</span><b>${t.delivery ? money(t.delivery) : "Free"}</b></li><li><span><b>Total</b></span><b>${money(t.total)}</b></li></ul>
-        <p class="muted">We'll call you on <b>${esc(f.phone)}</b> to confirm. Pay on delivery.</p>
+        <p class="muted">We'll call you on <b>${esc(f.phone)}</b> to confirm.</p>
         <button class="btn btn-primary" id="coDone" style="margin-top:16px;width:100%">Continue shopping</button></div>`;
       state.cart = []; saveCart(); renderCart();
       $("#coDone").onclick = closeCheckout;
@@ -263,4 +294,87 @@
   window.KLM_APP = { openProduct: openModal, addToCart, toast };
 
   renderCats(); renderGrid(); renderCart();
+
+  /* ---------- GSAP luxury motion & scroll choreography ---------- */
+  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function initMotion() {
+    const line = $("#scrollLine");
+    if (!window.gsap || reducedMotion) {
+      window.addEventListener("scroll", () => {
+        const h = document.documentElement.scrollHeight - window.innerHeight;
+        if (line && h > 0) line.style.transform = `scaleX(${Math.min(1, window.scrollY / h)})`;
+      }, { passive: true });
+      return;
+    }
+    const { gsap, ScrollTrigger } = window;
+    if (ScrollTrigger) gsap.registerPlugin(ScrollTrigger);
+
+    if (line && ScrollTrigger) {
+      gsap.to(line, {
+        scaleX: 1,
+        ease: "none",
+        scrollTrigger: { trigger: document.body, start: "top top", end: "bottom bottom", scrub: 0.25 }
+      });
+    }
+
+    const tl = gsap.timeline({ defaults: { ease: "power3.out" } });
+    tl.from(".hero-kicker", { y: 18, opacity: 0, duration: 0.65 })
+      .from(".hero h1 .h-line", { y: 34, opacity: 0, duration: 0.85, stagger: 0.12 }, "-=0.4")
+      .from(".hero .lead", { y: 20, opacity: 0, duration: 0.7 }, "-=0.5")
+      .from(".hero-cta", { y: 16, opacity: 0, duration: 0.6 }, "-=0.45")
+      .from(".scroll-cue", { opacity: 0, y: 10, duration: 0.6 }, "-=0.35");
+
+    if (ScrollTrigger) {
+      gsap.to(".video-bg video", {
+        yPercent: 12,
+        scale: 1.12,
+        ease: "none",
+        scrollTrigger: { trigger: ".hero", start: "top top", end: "bottom top", scrub: true }
+      });
+
+      gsap.from(".brand-logo", {
+        y: 16,
+        opacity: 0,
+        duration: 0.6,
+        stagger: 0.06,
+        ease: "power2.out",
+        clearProps: "transform,opacity",
+        scrollTrigger: { trigger: ".brands", start: "top 86%", once: true }
+      });
+
+      ScrollTrigger.batch(".card", {
+        start: "top 90%",
+        once: true,
+        onEnter: batch => gsap.from(batch, {
+          y: 28,
+          opacity: 0,
+          duration: 0.65,
+          stagger: 0.05,
+          ease: "power3.out",
+          clearProps: "transform,opacity"
+        })
+      });
+
+      gsap.from(".perk", {
+        y: 22,
+        opacity: 0,
+        duration: 0.65,
+        stagger: 0.1,
+        ease: "power2.out",
+        clearProps: "transform,opacity",
+        scrollTrigger: { trigger: ".perks", start: "top 88%", once: true }
+      });
+    }
+
+    document.querySelectorAll(".magnetic").forEach(btn => {
+      btn.addEventListener("mousemove", e => {
+        const r = btn.getBoundingClientRect();
+        gsap.to(btn, { x: (e.clientX - r.left - r.width / 2) * 0.2, y: (e.clientY - r.top - r.height / 2) * 0.2, duration: 0.3, ease: "power2.out" });
+      });
+      btn.addEventListener("mouseleave", () => {
+        gsap.to(btn, { x: 0, y: 0, duration: 0.45, ease: "elastic.out(1, 0.5)" });
+      });
+    });
+  }
+  initMotion();
 })();

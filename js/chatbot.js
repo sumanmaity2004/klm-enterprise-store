@@ -55,7 +55,8 @@
 
   const open = () => { $("#chat").hidden = false; $("#chatFab").hidden = true; setTimeout(() => $("#chatInput").focus(), 50); };
   const close = () => { $("#chat").hidden = true; $("#chatFab").hidden = false; };
-  $("#chatFab").onclick = open; $("#chatClose").onclick = close; $("#heroChat").onclick = open;
+  $("#chatFab").onclick = open; $("#chatClose").onclick = close;
+  if ($("#heroChat")) $("#heroChat").onclick = open;
   $("#chatClear").onclick = greet;
   $("#chatForm").addEventListener("submit", e => { e.preventDefault(); send($("#chatInput").value); });
   $("#chatSuggest").addEventListener("click", e => { if (e.target.tagName === "BUTTON") send(e.target.textContent); });

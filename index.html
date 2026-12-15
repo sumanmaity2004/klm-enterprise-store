@@ -3,38 +3,44 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#0b090a">
-<title>KLM Enterprise – Nestlé Products Store</title>
-<meta name="description" content="Shop Nescafé, KitKat, Maggi, Milo, Milkmaid and more Nestlé favourites from KLM Enterprise.">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%23b3122a'/><text x='50' y='66' font-size='46' font-weight='800' text-anchor='middle' fill='white' font-family='Arial'>KLM</text></svg>">
+<meta name="theme-color" content="#090807">
+<title>KLM Enterprise — Curated Nestlé Store</title>
+<meta name="description" content="Shop Nescafé, Nespresso, KitKat, Maggi, Milo, Milkmaid and more Nestlé favourites from KLM Enterprise.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%230e0c0b'/><path d='M28 24v52M28 50l24-26M39 39l16 37M64 24v52h16' stroke='%23d8b467' stroke-width='8' stroke-linecap='round' stroke-linejoin='round' fill='none'/></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
 
-<div class="topbar">🚚 Free delivery on orders above <span id="freeAbove"></span></div>
+<div class="scroll-line" id="scrollLine" aria-hidden="true"></div>
 
 <header class="header">
   <div class="wrap header-in">
     <a href="#top" class="logo" aria-label="KLM Enterprise home">
-      <span class="logo-mark">KLM</span>
-      <span class="logo-text"><b>Enterprise</b><small>Nestlé products store</small></span>
+      <svg class="logo-svg" viewBox="0 0 40 40" width="36" height="36" fill="none" aria-hidden="true">
+        <rect x="1" y="1" width="38" height="38" rx="10" stroke="currentColor" stroke-opacity=".28"/>
+        <path d="M11 11v18M11 20l9-9M15.5 15.5L21 29M25 11v18h6" stroke="#d8b467" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <span class="logo-text"><b>KLM Enterprise</b><small>Authorised Pantry &amp; Confectionery</small></span>
     </a>
+
     <div class="search">
-      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-      <input id="searchInput" type="search" placeholder="Search KitKat, coffee, noodles…" autocomplete="off" aria-label="Search products">
+      <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.75"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input id="searchInput" type="search" placeholder="Search Nescafé, KitKat, Maggi…" autocomplete="off" aria-label="Search products">
       <div class="search-drop" id="searchDrop" hidden></div>
     </div>
+
     <button class="cart-btn" id="cartBtn" aria-label="Open cart">
-      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6h15l-1.5 9h-12z"/><path d="M6 6 5 3H2"/><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/></svg>
-      <span>Cart</span><em id="cartCount">0</em>
+      <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M6 7h12l1 13H5z"/><path d="M9 7a3 3 0 0 1 6 0"/></svg>
+      <span>Bag</span><em id="cartCount">0</em>
     </button>
   </div>
 </header>
 
 <main id="top">
+  <!-- 1. Hero -->
   <section class="hero">
     <div class="video-bg" aria-hidden="true">
       <video autoplay muted loop playsinline preload="auto">
@@ -42,36 +48,70 @@
       </video>
       <div class="video-scrim"></div>
     </div>
+
     <div class="wrap hero-in">
       <div class="hero-copy">
-        <p class="eyebrow">Authentic Nestlé · Local delivery</p>
-        <h1>Good food, <span>good life</span> — delivered by KLM&nbsp;Enterprise.</h1>
-        <p class="lead">From your morning Nescafé to late-night Maggi and the KitKat break in between. Browse 20 Nestlé favourites, build your basket and order in a minute.</p>
+        <p class="hero-kicker">KLM Enterprise · Curated Nestlé Stockist</p>
+        <h1>
+          <span class="h-line">Everyday pantry,</span>
+          <span class="h-line"><em>elevated rituals.</em></span>
+        </h1>
+        <p class="lead">Single-origin espresso pods, velvety cocoa, classic two-minute comfort and pantry staples — stocked fresh and delivered locally.</p>
         <div class="hero-cta">
-          <a href="#shop" class="btn btn-primary">Shop now</a>
-          <button class="btn btn-ghost" id="heroChat">💬 Ask our AI assistant</button>
+          <a href="#shop" class="btn btn-primary magnetic">
+            <span>Explore collection</span>
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+          </a>
         </div>
-        <ul class="trust">
-          <li><b>20</b> brands</li>
-          <li><b>1–2 day</b> local delivery</li>
-          <li><b>Bulk</b> orders welcome</li>
-        </ul>
       </div>
     </div>
-    <div class="marquee" aria-hidden="true"><div id="marqueeTrack"></div></div>
+
+    <a href="#brands" class="scroll-cue" aria-label="Scroll to partner brands">
+      <span>Scroll</span>
+      <i></i>
+    </a>
   </section>
 
-  <section class="wrap cats" id="catSection">
-    <div class="cat-grid" id="catGrid"></div>
+  <!-- 2. Partner Brands -->
+  <section class="brands" id="brands" aria-label="Featured Nestlé brands">
+    <div class="wrap">
+      <p class="section-label">Featured Houses</p>
+      <div class="brand-row">
+        <button class="brand-logo" data-brand="nescafe" title="Filter Nescafé">
+          <svg viewBox="0 0 150 32" height="24" fill="currentColor"><text x="75" y="23" text-anchor="middle" font-family="'Plus Jakarta Sans',sans-serif" font-weight="700" font-size="18" letter-spacing="3.5">NESCAFÉ</text></svg>
+        </button>
+        <button class="brand-logo" data-brand="nespresso" title="Filter Nespresso">
+          <svg viewBox="0 0 170 32" height="24" fill="currentColor"><text x="85" y="23" text-anchor="middle" font-family="'Cormorant Garamond',serif" font-weight="700" font-size="21" letter-spacing="4">NESPRESSO</text></svg>
+        </button>
+        <button class="brand-logo" data-brand="kitkat" title="Filter KitKat">
+          <svg viewBox="0 0 130 32" height="24" fill="currentColor"><text x="65" y="23" text-anchor="middle" font-family="'Plus Jakarta Sans',sans-serif" font-weight="700" font-style="italic" font-size="20" letter-spacing="1.5">KitKat</text></svg>
+        </button>
+        <button class="brand-logo" data-brand="maggi" title="Filter Maggi">
+          <svg viewBox="0 0 130 32" height="24" fill="currentColor"><text x="65" y="23" text-anchor="middle" font-family="'Cormorant Garamond',serif" font-weight="700" font-size="23" letter-spacing="2">MAGGI</text></svg>
+        </button>
+        <button class="brand-logo" data-brand="milkmaid" title="Filter Milkmaid">
+          <svg viewBox="0 0 155 32" height="24" fill="currentColor"><text x="77" y="23" text-anchor="middle" font-family="'Cormorant Garamond',serif" font-weight="600" font-style="italic" font-size="22" letter-spacing="1">Milkmaid</text></svg>
+        </button>
+        <button class="brand-logo" data-brand="milo" title="Filter Milo">
+          <svg viewBox="0 0 110 32" height="24" fill="currentColor"><text x="55" y="23" text-anchor="middle" font-family="'Plus Jakarta Sans',sans-serif" font-weight="700" font-size="19" letter-spacing="4">MILO</text></svg>
+        </button>
+        <button class="brand-logo" data-brand="purina" title="Filter Purina">
+          <svg viewBox="0 0 135 32" height="24" fill="currentColor"><text x="67" y="23" text-anchor="middle" font-family="'Plus Jakarta Sans',sans-serif" font-weight="600" font-size="17" letter-spacing="3.5">PURINA</text></svg>
+        </button>
+      </div>
+    </div>
   </section>
 
+  <!-- 3. Curated Collection -->
   <section class="wrap shop" id="shop">
     <div class="shop-head">
       <div>
-        <h2>Our products</h2>
+        <p class="section-label">Catalogue</p>
+        <h2>The Collection</h2>
         <p id="resultInfo" class="muted"></p>
       </div>
-      <label class="sort">Sort by
+      <label class="sort">
+        <span>Sort</span>
         <select id="sortSelect">
           <option value="featured">Featured</option>
           <option value="price-asc">Price: low to high</option>
@@ -81,41 +121,69 @@
         </select>
       </label>
     </div>
+
     <div class="chips" id="chips"></div>
     <div class="grid" id="grid"></div>
+
     <div class="empty" id="empty" hidden>
-      <p>😕 No products match your search.</p>
-      <button class="btn btn-ghost" id="resetFilters">Clear filters</button>
+      <svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <p>No products match your current filter.</p>
+      <button class="btn btn-ghost btn-sm" id="resetFilters">Reset filters</button>
     </div>
   </section>
 
-  <section class="wrap perks">
-    <div><span>✅</span><h3>Genuine products</h3><p>Fresh stock with manufacturer best-before dates.</p></div>
-    <div><span>🚚</span><h3>Fast local delivery</h3><p>Usually within 1–2 working days.</p></div>
-    <div><span>📦</span><h3>Bulk &amp; wholesale</h3><p>Special rates for offices, hotels and retailers.</p></div>
-    <div><span>🤖</span><h3>Ask the AI assistant</h3><p>Get product help and recommendations instantly.</p></div>
+  <!-- 4. Service Pillars -->
+  <section class="wrap perks" aria-label="Our service standards">
+    <article class="perk">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 2 4 6v6c0 5 3.4 9.4 8 10 4.6-.6 8-5 8-10V6l-8-4z"/><path d="m9 12 2 2 4-4"/></svg>
+      <h3>Fresh Authentic Stock</h3>
+      <p>Rotated inventory with verified manufacturer best-before dates on every pack.</p>
+    </article>
+    <article class="perk">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 7h11v10H3zM14 10h4l3 3v4h-7z"/><circle cx="7.5" cy="17.5" r="1.5"/><circle cx="17.5" cy="17.5" r="1.5"/></svg>
+      <h3>1–2 Day Dispatch</h3>
+      <p>Complimentary local delivery on orders above <span id="freeAbove"></span>.</p>
+    </article>
+    <article class="perk">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="m3 8 9 5 9-5M12 13v8"/></svg>
+      <h3>Wholesale &amp; Office</h3>
+      <p>Dedicated bulk pricing for cafés, hospitality kitchens, offices and retailers.</p>
+    </article>
+    <article class="perk">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>
+      <h3>Personal Concierge</h3>
+      <p>Ask our assistant anytime for gift pairings, pack sizing or recipe ideas.</p>
+    </article>
   </section>
 </main>
 
 <footer class="footer">
   <div class="wrap foot-in">
     <div>
-      <div class="logo logo-light"><span class="logo-mark">KLM</span><span class="logo-text"><b>Enterprise</b><small>Nestlé products store</small></span></div>
+      <div class="logo logo-light">
+        <svg class="logo-svg" viewBox="0 0 40 40" width="36" height="36" fill="none" aria-hidden="true">
+          <rect x="1" y="1" width="38" height="38" rx="10" stroke="currentColor" stroke-opacity=".28"/>
+          <path d="M11 11v18M11 20l9-9M15.5 15.5L21 29M25 11v18h6" stroke="#d8b467" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <span class="logo-text"><b>KLM Enterprise</b><small>Authorised Pantry &amp; Confectionery</small></span>
+      </div>
       <p class="muted-l" id="footAddr"></p>
     </div>
     <div>
       <h4>Contact</h4>
-      <p id="footPhone"></p><p id="footEmail"></p>
+      <p id="footPhone"></p>
+      <p id="footEmail"></p>
     </div>
     <div>
-      <h4>Shop</h4>
+      <h4>Departments</h4>
       <p><a href="#shop" data-cat="beverages">Beverages</a></p>
       <p><a href="#shop" data-cat="chocolate">Chocolate &amp; Sweets</a></p>
       <p><a href="#shop" data-cat="food">Food &amp; Cooking</a></p>
+      <p><a href="#shop" data-cat="dairy">Dairy</a></p>
     </div>
   </div>
   <div class="wrap legal">
-    © <span id="year"></span> KLM Enterprise · Demo website. Prices are sample prices. Nestlé and all brand names belong to their respective owners; KLM Enterprise is an independent retailer.
+    © <span id="year"></span> KLM Enterprise. Nestlé and associated brand marks belong to their respective owners; KLM Enterprise is an independent retailer.
   </div>
 </footer>
 
@@ -133,15 +201,15 @@
       <div class="rating" id="mRating"></div>
       <p class="m-tag" id="mTag"></p>
       <p id="mDesc"></p>
-      <div class="m-label">Choose pack</div>
+      <div class="m-label">Select pack</div>
       <div class="packs" id="mPacks"></div>
       <div class="m-buy">
         <div class="price" id="mPrice"></div>
         <div class="qty"><button id="mMinus" aria-label="Decrease">−</button><span id="mQty">1</span><button id="mPlus" aria-label="Increase">+</button></div>
-        <button class="btn btn-primary" id="mAdd">Add to cart</button>
+        <button class="btn btn-primary" id="mAdd">Add to bag</button>
       </div>
       <details open><summary>Highlights</summary><ul id="mHigh"></ul></details>
-      <details><summary>How to use</summary><p id="mUse"></p></details>
+      <details><summary>Preparation</summary><p id="mUse"></p></details>
       <details><summary>Storage</summary><p id="mStore"></p></details>
     </div>
   </div>
@@ -149,8 +217,8 @@
 
 <!-- Cart drawer -->
 <div class="overlay overlay-side" id="cartOverlay" hidden>
-  <aside class="drawer" role="dialog" aria-modal="true" aria-label="Shopping cart">
-    <div class="drawer-head"><h3>Your cart</h3><button class="x x-static" id="cartClose" aria-label="Close">×</button></div>
+  <aside class="drawer" role="dialog" aria-modal="true" aria-label="Shopping bag">
+    <div class="drawer-head"><h3>Your bag</h3><button class="x x-static" id="cartClose" aria-label="Close">×</button></div>
     <div class="drawer-body" id="cartBody"></div>
     <div class="drawer-foot" id="cartFoot"></div>
   </aside>
@@ -168,13 +236,13 @@
 
 <!-- Chatbot -->
 <button class="chat-fab" id="chatFab" aria-label="Open AI assistant">
-  <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>
+  <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>
   <span>Ask KLM AI</span>
 </button>
 <section class="chat" id="chat" hidden aria-label="KLM AI assistant">
   <header class="chat-head">
     <div class="avatar">K</div>
-    <div class="chat-title"><b>KLM Assistant</b><small id="chatStatus">Ask me about products & orders</small></div>
+    <div class="chat-title"><b>KLM Assistant</b><small id="chatStatus">Ask me about products &amp; orders</small></div>
     <button id="chatClear" title="New chat" aria-label="New chat">⟲</button>
     <button id="chatClose" aria-label="Close chat">×</button>
   </header>
@@ -186,6 +254,8 @@
   </form>
 </section>
 
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.12.7/dist/gsap.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.12.7/dist/ScrollTrigger.min.js"></script>
 <script src="js/config.js"></script>
 <script src="js/products.js"></script>
 <script src="js/rag.js"></script>
