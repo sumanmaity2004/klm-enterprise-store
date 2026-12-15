@@ -298,13 +298,13 @@ button{background:none;border:0;cursor:pointer}
 .watermark{
   font-family:var(--display);font-size:clamp(1.85rem,8vw,7.4rem);line-height:1.05;
   text-align:center;white-space:nowrap;text-transform:uppercase;letter-spacing:.06em;
-  padding:8px 16px 56px;user-select:none;pointer-events:none;
-  background:linear-gradient(105deg,#a87420 0%,#c9973f 28%,#ffe39a 48%,#c9973f 68%,#a87420 100%);
+  padding:10px 16px 60px;user-select:none;pointer-events:none;
+  background:linear-gradient(100deg,#8f5b0d 0%,#c9973f 24%,#fff0b8 46%,#e3b34c 62%,#8f5b0d 100%);
   background-size:220% auto;-webkit-background-clip:text;background-clip:text;color:transparent;
-  filter:drop-shadow(0 6px 20px rgba(201,151,63,.28));
-  animation:goldShimmer 5.5s ease-in-out infinite
+  filter:drop-shadow(0 6px 24px rgba(201,151,63,.42));
+  animation:goldShimmer 4.5s linear infinite
 }
-@keyframes goldShimmer{0%,100%{background-position:0% 50%}50%{background-position:100% 50%}}
+@keyframes goldShimmer{0%{background-position:0% 50%}100%{background-position:220% 50%}}
 
 /* Footer 2 (Shop): compact dark espresso bar */
 .footer-shop{background:#120805;color:var(--on-dark-soft);border-top:2px solid var(--red);padding:40px 0 28px}

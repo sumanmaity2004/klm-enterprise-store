@@ -121,6 +121,8 @@ function serveStatic(req, res, pathname) {
     }
     const ext = path.extname(filePath).toLowerCase();
     const mime = MIME[ext] || "application/octet-stream";
+    const noCache = ext === ".html" || ext === ".css" || ext === ".js";
+    const cacheHeader = noCache ? "no-cache, no-store, must-revalidate" : "public, max-age=3600";
     const range = req.headers.range;
     if (range) {
       const [startStr, endStr] = range.replace(/bytes=/, "").split("-");
@@ -134,14 +136,16 @@ function serveStatic(req, res, pathname) {
         "Content-Range": `bytes ${start}-${end}/${stat.size}`,
         "Accept-Ranges": "bytes",
         "Content-Length": end - start + 1,
-        "Content-Type": mime
+        "Content-Type": mime,
+        "Cache-Control": cacheHeader
       });
       return req.method === "HEAD" ? res.end() : fs.createReadStream(filePath, { start, end }).pipe(res);
     }
     res.writeHead(200, {
       "Content-Length": stat.size,
       "Content-Type": mime,
-      "Accept-Ranges": "bytes"
+      "Accept-Ranges": "bytes",
+      "Cache-Control": cacheHeader
     });
     if (req.method === "HEAD") return res.end();
     fs.createReadStream(filePath).pipe(res);
