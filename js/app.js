@@ -124,6 +124,73 @@
   }
   mountSharedShell();
 
+  function mountFooter() {
+    const f = $("#siteFooter");
+    if (!f) return;
+    f.innerHTML = `
+      <div class="wrap">
+        <div class="footer-top-bar">
+          <div class="footer-live-status">
+            <span class="live-dot" aria-hidden="true"></span>
+            <span>${esc(C.ADDRESS)} · Local Dispatch (1–2 Days) · Free above ${esc(money(C.FREE_DELIVERY_ABOVE))}</span>
+          </div>
+          <button type="button" class="back-to-top" id="backToTop" aria-label="Back to top">
+            <span>Back to top</span>
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
+          </button>
+        </div>
+
+        <div class="footer-grid">
+          <div class="footer-brand">
+            <div class="logo">
+              <svg class="logo-svg" viewBox="0 0 40 40" width="38" height="38" fill="none" aria-hidden="true">
+                <rect x="1" y="1" width="38" height="38" rx="10" stroke="currentColor" stroke-opacity=".35"/>
+                <text x="20" y="24.5" text-anchor="middle" fill="#C9973F" font-family="'Playfair Display',Georgia,serif" font-weight="700" font-size="13" letter-spacing=".5">KLM</text>
+              </svg>
+              <span class="logo-text"><b>KLM Enterprise</b></span>
+            </div>
+            <p>Genuine Nestlé favourites · Beverages, chocolates, noodles, dairy &amp; pet care · Independent retailer.</p>
+            <div class="footer-contact-icons">
+              <a href="${esc(telHref)}" class="footer-icon-link" aria-label="Call ${esc(C.PHONE)}" title="Call ${esc(C.PHONE)}">
+                <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+              </a>
+              <a href="${esc(waHref)}" target="_blank" rel="noopener noreferrer" class="footer-icon-link" aria-label="WhatsApp" title="WhatsApp">
+                <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+              </a>
+              <a href="mailto:${esc(C.EMAIL)}" class="footer-icon-link" aria-label="Email ${esc(C.EMAIL)}" title="Email ${esc(C.EMAIL)}">
+                <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
+              </a>
+            </div>
+          </div>
+
+          <div class="footer-col">
+            <h4>Pages</h4>
+            <a href="index.html">Home</a>
+            <a href="shop.html">Shop</a>
+            <a href="story.html">Our Story</a>
+            <a href="gallery.html">Gallery</a>
+            <a href="contact.html">Contact</a>
+          </div>
+
+          <div class="footer-col">
+            <h4>Departments</h4>
+            <a href="shop.html?cat=beverages">Beverages</a>
+            <a href="shop.html?cat=chocolate">Chocolate &amp; Sweets</a>
+            <a href="shop.html?cat=food">Food &amp; Cooking</a>
+            <a href="shop.html?cat=dairy">Dairy</a>
+            <a href="shop.html?cat=pet">Pet Care</a>
+          </div>
+        </div>
+
+        <div class="footer-bottom">
+          <span>© ${new Date().getFullYear()} KLM Enterprise · Independent retailer</span>
+          <span class="footer-powered">Powered by <a href="https://github.com/sumanmaity2004" target="_blank" rel="noopener noreferrer">Suman Maity ↗</a></span>
+        </div>
+      </div>`;
+    $("#backToTop").onclick = () => window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+  mountFooter();
+
   /* ---------- state (supports URL params for cross-page links) ---------- */
   const params = new URLSearchParams(location.search);
   const state = { cat: "all", q: "", sort: "featured", galCat: "all", cart: [] };
