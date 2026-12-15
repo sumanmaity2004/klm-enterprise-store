@@ -1,5 +1,5 @@
 (function () {
-  const C = window.KLM_CONFIG, P = window.KLM_PRODUCTS, CATS = window.KLM_CATEGORIES;
+  const C = window.KLM_CONFIG, P = window.KLM_PRODUCTS, CATS = window.KLM_CATEGORIES, FAQS = window.KLM_FAQ || [];
   const $ = s => document.querySelector(s);
   const money = n => C.CURRENCY + n.toLocaleString("en-IN");
   const catOf = id => CATS.find(c => c.id === id);
@@ -10,28 +10,134 @@
   const norm = s => String(s).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
   const matchProduct = (p, q) => !q || norm(p.name + " " + p.tagline + " " + p.desc + " " + p.tags + " " + catOf(p.cat).name).includes(q);
   const stars = r => `<span class="stars">${"★".repeat(Math.round(r))}${"☆".repeat(5 - Math.round(r))}</span>`;
+  const fillFaq = s => String(s).replace("{{PHONE}}", C.PHONE).replace("{{EMAIL}}", C.EMAIL).replace("{{ADDRESS}}", C.ADDRESS);
 
-  /* ---------- state ---------- */
-  const state = { cat: "all", q: "", sort: "featured", cart: [] };
+  const phoneDigits = String(C.PHONE).replace(/\D/g, "");
+  const telHref = phoneDigits ? `tel:${C.PHONE.replace(/\s+/g, "")}` : "contact.html";
+  const waHref = phoneDigits ? `https://wa.me/${phoneDigits}` : "contact.html";
+
+  /* ---------- inject shared overlays, mobile nav drawer, mobile bar & chatbot synchronously ---------- */
+  function mountSharedShell() {
+    if ($("#modalOverlay")) return;
+    const page = (location.pathname.split("/").pop() || "index.html").toLowerCase();
+    const navItems = [
+      ["index.html", "Home"],
+      ["shop.html", "Shop"],
+      ["story.html", "Our Story"],
+      ["gallery.html", "Gallery"],
+      ["contact.html", "Contact"]
+    ].map(([href, label]) => `<a href="${href}" class="${page === href || (!page && href === "index.html") ? "active" : ""}">${label}</a>`).join("");
+    document.body.insertAdjacentHTML("beforeend", `
+      <nav class="mobile-nav-drawer" id="mobileNavDrawer" hidden aria-label="Mobile navigation">
+        ${navItems}
+      </nav>
+      <nav class="mobile-bar" aria-label="Quick mobile actions">
+        <a id="mobCall" href="${esc(telHref)}">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+          <span>Call</span>
+        </a>
+        <a id="mobWa" href="${esc(waHref)}" target="_blank" rel="noopener noreferrer">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+          <span>WhatsApp</span>
+        </a>
+        <button type="button" id="mobCart">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M6 7h12l1 13H5z"/><path d="M9 7a3 3 0 0 1 6 0"/></svg>
+          <span>Cart (<em id="mobCartCount">0</em>)</span>
+        </button>
+      </nav>
+
+      <div class="overlay" id="modalOverlay" hidden>
+        <div class="modal" role="dialog" aria-modal="true" aria-labelledby="mTitle">
+          <button class="x" id="modalClose" aria-label="Close">×</button>
+          <div class="m-gallery">
+            <div class="m-main"><img id="mImg" alt=""></div>
+            <div class="m-thumbs" id="mThumbs"></div>
+          </div>
+          <div class="m-info">
+            <span class="m-cat" id="mCat"></span>
+            <h3 id="mTitle"></h3>
+            <div class="rating" id="mRating"></div>
+            <p class="m-tag" id="mTag"></p>
+            <p id="mDesc"></p>
+            <div class="m-label">Select pack</div>
+            <div class="packs" id="mPacks"></div>
+            <div class="m-buy">
+              <div class="price" id="mPrice"></div>
+              <div class="qty"><button id="mMinus" aria-label="Decrease">−</button><span id="mQty">1</span><button id="mPlus" aria-label="Increase">+</button></div>
+              <button class="btn btn--primary" id="mAdd">Add to cart</button>
+            </div>
+            <details open><summary>Highlights</summary><ul id="mHigh"></ul></details>
+            <details><summary>How to use</summary><p id="mUse"></p></details>
+            <details><summary>Storage</summary><p id="mStore"></p></details>
+          </div>
+        </div>
+      </div>
+
+      <div class="overlay overlay-side" id="cartOverlay" hidden>
+        <aside class="drawer" role="dialog" aria-modal="true" aria-label="Shopping cart">
+          <div class="drawer-head"><h3>Your cart</h3><button class="x x-static" id="cartClose" aria-label="Close">×</button></div>
+          <div class="drawer-body" id="cartBody"></div>
+          <div class="drawer-foot" id="cartFoot"></div>
+        </aside>
+      </div>
+
+      <div class="checkout-screen" id="coOverlay" hidden role="dialog" aria-modal="true" aria-label="Checkout">
+        <header class="co-bar">
+          <div class="wrap co-bar-in">
+            <div class="logo">
+              <svg class="logo-svg" viewBox="0 0 40 40" width="34" height="34" fill="none" aria-hidden="true">
+                <rect x="1" y="1" width="38" height="38" rx="10" stroke="currentColor" stroke-opacity=".28"/>
+                <text x="20" y="24.5" text-anchor="middle" fill="#C9973F" font-family="'Playfair Display',Georgia,serif" font-weight="700" font-size="13" letter-spacing=".5">KLM</text>
+              </svg>
+              <span class="logo-text"><b>KLM Enterprise</b></span>
+            </div>
+            <button type="button" class="btn btn--ghost btn--sm" id="coClose">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M19 12H5M11 18l-6-6 6-6"/></svg>
+              <span>Back</span>
+            </button>
+          </div>
+        </header>
+        <div class="wrap co-wrap" id="coContent"></div>
+      </div>
+
+      <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+      <button class="chat-fab" id="chatFab" aria-label="Open AI assistant">
+        <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>
+        <span>Ask KLM AI</span>
+      </button>
+      <section class="chat" id="chat" hidden aria-label="KLM AI assistant">
+        <header class="chat-head">
+          <div class="avatar">K</div>
+          <div class="chat-title"><b>KLM Assistant</b><small id="chatStatus">Ask me about products &amp; orders</small></div>
+          <button id="chatClear" title="New chat" aria-label="New chat">⟲</button>
+          <button id="chatClose" aria-label="Close chat">×</button>
+        </header>
+        <div class="chat-body" id="chatBody"></div>
+        <div class="chat-suggest" id="chatSuggest"></div>
+        <form class="chat-form" id="chatForm">
+          <input id="chatInput" type="text" placeholder="Ask e.g. “best gift under ₹300?”" autocomplete="off">
+          <button type="submit" aria-label="Send">➤</button>
+        </form>
+      </section>
+    `);
+  }
+  mountSharedShell();
+
+  /* ---------- state (supports URL params for cross-page links) ---------- */
+  const params = new URLSearchParams(location.search);
+  const state = { cat: "all", q: "", sort: "featured", galCat: "all", cart: [] };
+  if (params.get("cat") && catOf(params.get("cat"))) state.cat = params.get("cat");
+  if (params.get("q")) state.q = norm(params.get("q").trim());
+  if (params.get("tile") === "baby") { state.cat = "all"; state.q = "cerelac"; }
   try { state.cart = JSON.parse(localStorage.getItem("klm_cart") || "[]"); } catch (e) {}
   const saveCart = () => { try { localStorage.setItem("klm_cart", JSON.stringify(state.cart)); } catch (e) {} };
-
-  /* ---------- dismissible notice bar ---------- */
-  try {
-    if (sessionStorage.getItem("klm_notice_closed") === "1" && $("#noticeBar")) $("#noticeBar").hidden = true;
-  } catch (e) {}
-  if ($("#noticeClose")) {
-    $("#noticeClose").onclick = () => {
-      $("#noticeBar").hidden = true;
-      try { sessionStorage.setItem("klm_notice_closed", "1"); } catch (e) {}
-    };
-  }
+  if ($("#searchInput") && params.get("q")) $("#searchInput").value = params.get("q");
+  if ($("#searchInput") && params.get("tile") === "baby") $("#searchInput").value = "Cerelac";
 
   /* ---------- static config & contact links ---------- */
-  const phoneDigits = String(C.PHONE).replace(/\D/g, "");
-  const telHref = phoneDigits ? `tel:${C.PHONE.replace(/\s+/g, "")}` : "#contact";
-  const waHref = phoneDigits ? `https://wa.me/${phoneDigits}` : "#contact";
   if ($("#freeAbove")) $("#freeAbove").textContent = money(C.FREE_DELIVERY_ABOVE);
+  if ($("#deliveryFeeVal")) $("#deliveryFeeVal").textContent = money(C.DELIVERY_FEE);
   if ($("#footAddr")) $("#footAddr").textContent = C.ADDRESS;
   if ($("#footPhone")) $("#footPhone").textContent = C.PHONE;
   if ($("#footEmail")) $("#footEmail").textContent = C.EMAIL;
@@ -42,8 +148,6 @@
   if ($("#contactEmailLink")) { $("#contactEmailLink").textContent = C.EMAIL; $("#contactEmailLink").href = `mailto:${C.EMAIL}`; }
   if ($("#contactCallBtn")) $("#contactCallBtn").href = telHref;
   if ($("#contactWaBtn")) $("#contactWaBtn").href = waHref;
-  if ($("#mobCall")) $("#mobCall").href = telHref;
-  if ($("#mobWa")) $("#mobWa").href = waHref;
 
   /* ---------- card template ---------- */
   function productCard(p) {
@@ -67,59 +171,38 @@
       </article>`;
   }
 
-  /* ---------- 4. best sellers (6 real products) ---------- */
+  /* ---------- home best sellers ---------- */
   const BEST_IDS = [1001, 1007, 1013, 1018, 1003, 1017];
   if ($("#bestGrid")) {
     $("#bestGrid").innerHTML = BEST_IDS.map(prodOf).filter(Boolean).map(productCard).join("");
   }
 
-  /* ---------- 5. value combos (real products & exact pack prices) ---------- */
+  /* ---------- value combos (real products & exact pack prices) ---------- */
   const COMBOS = [
-    {
-      id: "breakfast",
-      title: "Morning Brew & Breakfast",
-      items: [{ id: 1001, pack: 1 }, { id: 1017, pack: 0 }, { id: 1015, pack: 0 }]
-    },
-    {
-      id: "snack",
-      title: "Evening Snack Time",
-      items: [{ id: 1013, pack: 1 }, { id: 1007, pack: 2 }, { id: 1004, pack: 0 }]
-    },
-    {
-      id: "family",
-      title: "Family Pantry Pack",
-      items: [{ id: 1003, pack: 1 }, { id: 1018, pack: 1 }, { id: 1011, pack: 2 }]
-    }
+    { id: "breakfast", title: "Morning Brew & Breakfast", items: [{ id: 1001, pack: 1 }, { id: 1017, pack: 0 }, { id: 1015, pack: 0 }] },
+    { id: "snack", title: "Evening Snack Time", items: [{ id: 1013, pack: 1 }, { id: 1007, pack: 2 }, { id: 1004, pack: 0 }] },
+    { id: "family", title: "Family Pantry Pack", items: [{ id: 1003, pack: 1 }, { id: 1018, pack: 1 }, { id: 1011, pack: 2 }] }
   ];
-  function renderCombos() {
-    if (!$("#comboGrid")) return;
+  if ($("#comboGrid")) {
     $("#comboGrid").innerHTML = COMBOS.map(c => {
-      const resolved = c.items.map(it => {
-        const p = prodOf(it.id);
-        return { p, packIdx: it.pack, pack: p.packs[it.pack] };
-      });
+      const resolved = c.items.map(it => { const p = prodOf(it.id); return { p, packIdx: it.pack, pack: p.packs[it.pack] }; });
       const total = resolved.reduce((s, r) => s + r.pack.p, 0);
       return `
         <article class="combo-card">
-          <div class="combo-photos">
-            ${resolved.map(r => `<img src="${img(r.p)}" alt="${esc(r.p.name)}" loading="lazy">`).join("")}
-          </div>
+          <div class="combo-photos">${resolved.map(r => `<img src="${img(r.p)}" alt="${esc(r.p.name)}" loading="lazy">`).join("")}</div>
           <div class="combo-body">
             <div class="combo-top">
               <h3>${esc(c.title)}</h3>
               <div class="combo-price">${money(total)}</div>
             </div>
-            <ul class="combo-list">
-              ${resolved.map(r => `<li>${esc(r.p.name)} · ${esc(r.pack.l)} (${money(r.pack.p)})</li>`).join("")}
-            </ul>
+            <ul class="combo-list">${resolved.map(r => `<li>${esc(r.p.name)} · ${esc(r.pack.l)} (${money(r.pack.p)})</li>`).join("")}</ul>
             <button type="button" class="btn btn--primary" data-combo="${c.id}">Add bundle to cart</button>
           </div>
         </article>`;
     }).join("");
   }
-  renderCombos();
 
-  /* ---------- 6. shop by category + chips ---------- */
+  /* ---------- category tiles & chips (Shop page) ---------- */
   const CAT_TILES = [
     { id: "beverages", label: "Coffee & Drinks", filterType: "cat", value: "beverages", count: P.filter(p => p.cat === "beverages").length },
     { id: "food", label: "Noodles & Meals", filterType: "cat", value: "food", count: P.filter(p => p.cat === "food").length },
@@ -128,6 +211,13 @@
     { id: "baby", label: "Baby Food", filterType: "query", value: "cerelac", count: 1 },
     { id: "pet", label: "Pet Care", filterType: "cat", value: "pet", count: P.filter(p => p.cat === "pet").length }
   ];
+
+  if ($("#catHomeCards")) {
+    $("#catHomeCards").innerHTML = CAT_TILES.map(t => {
+      const href = t.filterType === "cat" ? `shop.html?cat=${encodeURIComponent(t.value)}` : `shop.html?tile=${encodeURIComponent(t.id)}`;
+      return `<a class="cat-card" href="${href}"><b>${esc(t.label)}</b><small>${t.count} product${t.count === 1 ? "" : "s"} →</small></a>`;
+    }).join("");
+  }
 
   function renderCats() {
     if ($("#catCards")) {
@@ -143,20 +233,94 @@
     }
   }
 
-  function setCat(id, scroll) {
-    state.q = "";
-    if ($("#searchInput")) $("#searchInput").value = "";
-    state.cat = state.cat === id && id !== "all" ? "all" : id;
-    renderCats();
-    renderGrid();
-    if (scroll) $("#shop").scrollIntoView({ behavior: "smooth" });
+  function renderGrid() {
+    if (!$("#grid")) return;
+    let list = P.filter(p => (state.cat === "all" || p.cat === state.cat) && matchProduct(p, state.q));
+    const s = state.sort;
+    list = [...list];
+    if (s === "price-asc") list.sort((a, b) => minPrice(a) - minPrice(b));
+    if (s === "price-desc") list.sort((a, b) => minPrice(b) - minPrice(a));
+    if (s === "rating") list.sort((a, b) => b.rating - a.rating);
+    if (s === "name") list.sort((a, b) => a.name.localeCompare(b.name));
+    if ($("#resultInfo")) $("#resultInfo").textContent = `${list.length} product${list.length === 1 ? "" : "s"}` + (state.cat !== "all" ? ` in ${catOf(state.cat).name}` : "");
+    if ($("#empty")) $("#empty").hidden = list.length > 0;
+    $("#grid").innerHTML = list.map(productCard).join("");
   }
 
+  /* ---------- gallery page (all 60 real product photos) ---------- */
+  function renderGallery() {
+    if (!$("#fullGalleryGrid")) return;
+    if ($("#galleryChips")) {
+      $("#galleryChips").innerHTML = [{ id: "all", name: "All (60 photos)" }, ...CATS]
+        .map(c => `<button type="button" class="chip ${state.galCat === c.id ? "active" : ""}" data-gal-cat="${c.id}">${esc(c.name)}</button>`)
+        .join("");
+    }
+    const items = P.filter(p => state.galCat === "all" || p.cat === state.galCat);
+    const angles = [
+      { s: "", label: "Primary pack" },
+      { s: "A", label: "Alternate view" },
+      { s: "B", label: "Shelf detail" }
+    ];
+    $("#fullGalleryGrid").innerHTML = items.flatMap(p =>
+      angles.map(a => `
+        <figure class="gal-card" data-open="${p.id}">
+          <div class="gal-img"><img src="${img(p, a.s)}" alt="${esc(p.name)} — ${a.label}" loading="lazy"></div>
+          <figcaption>
+            <strong>${esc(p.name)}</strong>
+            <span>${esc(catOf(p.cat).name)} · ${a.label}</span>
+            <em>from ${money(minPrice(p))} · View packs →</em>
+          </figcaption>
+        </figure>`)
+    ).join("");
+  }
+  renderGallery();
+
+  /* ---------- contact FAQs & bulk enquiry form ---------- */
+  if ($("#faqList") && FAQS.length) {
+    $("#faqList").innerHTML = FAQS.map((f, i) => `
+      <details ${i === 0 ? "open" : ""}>
+        <summary>${esc(f.q)}</summary>
+        <p>${esc(fillFaq(f.a))}</p>
+      </details>`).join("");
+  }
+  if ($("#enquiryForm")) {
+    $("#enquiryForm").addEventListener("submit", e => {
+      e.preventDefault();
+      const data = Object.fromEntries(new FormData(e.target));
+      try {
+        const list = JSON.parse(localStorage.getItem("klm_enquiries") || "[]");
+        list.push({ ...data, at: new Date().toISOString() });
+        localStorage.setItem("klm_enquiries", JSON.stringify(list));
+      } catch (err) {}
+      const msg = encodeURIComponent(`Hello KLM Enterprise, enquiry from ${data.name} (${data.type}): ${data.items}. ${data.notes || ""}`);
+      const waLink = phoneDigits ? `https://wa.me/${phoneDigits}?text=${msg}` : "#";
+      $("#enquiryResult").innerHTML = `
+        <div class="enquiry-ok">
+          <b>Enquiry saved for ${esc(data.name)}</b>
+          <p style="margin-top:6px">We've recorded your ${esc(data.type)} request. Call us at ${esc(C.PHONE)}${phoneDigits ? ` or <a href="${waLink}" target="_blank" rel="noopener noreferrer" style="color:var(--gold);text-decoration:underline">send directly on WhatsApp ↗</a>` : ""}.</p>
+        </div>`;
+      e.target.reset();
+    });
+  }
+
+  /* ---------- global click delegation ---------- */
   document.addEventListener("click", e => {
     const t = e.target.closest("[data-cat]");
     if (t) {
-      e.preventDefault();
-      setCat(t.dataset.cat, t.tagName === "A");
+      if ($("#grid")) {
+        e.preventDefault();
+        state.q = "";
+        if ($("#searchInput")) $("#searchInput").value = "";
+        state.cat = state.cat === t.dataset.cat && t.dataset.cat !== "all" ? "all" : t.dataset.cat;
+        renderCats(); renderGrid();
+        if (t.tagName === "A") $("#shop").scrollIntoView({ behavior: "smooth" });
+      }
+      return;
+    }
+    const gal = e.target.closest("[data-gal-cat]");
+    if (gal) {
+      state.galCat = gal.dataset.galCat;
+      renderGallery();
       return;
     }
     const tile = e.target.closest("[data-tile]");
@@ -164,15 +328,14 @@
       const cfg = CAT_TILES.find(x => x.id === tile.dataset.tile);
       if (!cfg) return;
       if (cfg.filterType === "cat") {
-        setCat(cfg.value, false);
+        state.q = ""; if ($("#searchInput")) $("#searchInput").value = "";
+        state.cat = state.cat === cfg.value ? "all" : cfg.value;
       } else {
         const next = state.q === cfg.value ? "" : cfg.value;
-        state.cat = "all";
-        state.q = next;
-        $("#searchInput").value = next ? "Cerelac" : "";
-        renderCats();
-        renderGrid();
+        state.cat = "all"; state.q = next;
+        if ($("#searchInput")) $("#searchInput").value = next ? "Cerelac" : "";
       }
+      renderCats(); renderGrid();
       return;
     }
     const comboBtn = e.target.closest("[data-combo]");
@@ -184,33 +347,15 @@
       return;
     }
     const quick = e.target.closest("[data-quick]");
-    if (quick) {
-      addToCart(+quick.dataset.quick, 0, 1);
-      return;
-    }
+    if (quick) { addToCart(+quick.dataset.quick, 0, 1); return; }
     const open = e.target.closest("[data-open]");
-    if (open) {
-      openModal(+open.dataset.open);
-    }
+    if (open) openModal(+open.dataset.open);
   });
 
-  /* ---------- grid ---------- */
-  function renderGrid() {
-    let list = P.filter(p => (state.cat === "all" || p.cat === state.cat) && matchProduct(p, state.q));
-    const s = state.sort;
-    list = [...list];
-    if (s === "price-asc") list.sort((a, b) => minPrice(a) - minPrice(b));
-    if (s === "price-desc") list.sort((a, b) => minPrice(b) - minPrice(a));
-    if (s === "rating") list.sort((a, b) => b.rating - a.rating);
-    if (s === "name") list.sort((a, b) => a.name.localeCompare(b.name));
-    $("#resultInfo").textContent = `${list.length} product${list.length === 1 ? "" : "s"}` + (state.cat !== "all" ? ` in ${catOf(state.cat).name}` : "");
-    $("#empty").hidden = list.length > 0;
-    $("#grid").innerHTML = list.map(productCard).join("");
-  }
-
-  /* ---------- search bar & live dropdown ---------- */
+  /* ---------- header search bar & live dropdown ---------- */
   function renderSearchDrop() {
     const drop = $("#searchDrop");
+    if (!drop) return;
     if (!state.q) { drop.hidden = true; drop.innerHTML = ""; return; }
     const hits = P.filter(p => matchProduct(p, state.q));
     if (!hits.length) {
@@ -228,40 +373,49 @@
           </div>
         </button>
         <button type="button" class="sd-add" data-sd-add="${p.id}" aria-label="Add ${esc(p.name)} to cart">+</button>
-      </div>`).join("") + `<button type="button" class="sd-all" id="sdAll">View ${hits.length} result${hits.length === 1 ? "" : "s"} in shop ↓</button>`;
+      </div>`).join("") + `<button type="button" class="sd-all" id="sdAll">View ${hits.length} result${hits.length === 1 ? "" : "s"} in shop →</button>`;
     drop.hidden = false;
   }
 
-  function onSearchInput() {
-    state.q = norm($("#searchInput").value.trim());
-    if (state.q && state.cat !== "all") state.cat = "all";
-    renderCats();
-    renderGrid();
-    renderSearchDrop();
-  }
-  $("#searchInput").addEventListener("input", onSearchInput);
-  $("#searchInput").addEventListener("search", onSearchInput);
-  $("#searchInput").addEventListener("focus", () => { if (state.q) renderSearchDrop(); });
-  $("#searchInput").addEventListener("keydown", e => {
-    if (e.key === "Enter") {
-      e.preventDefault();
+  function goShopWithQuery() {
+    const raw = $("#searchInput").value.trim();
+    if ($("#grid")) {
       $("#searchDrop").hidden = true;
       $("#shop").scrollIntoView({ behavior: "smooth" });
-    } else if (e.key === "Escape") {
-      $("#searchDrop").hidden = true;
+    } else {
+      location.href = raw ? `shop.html?q=${encodeURIComponent(raw)}` : "shop.html";
     }
-  });
-  $("#searchDrop").addEventListener("click", e => {
-    const addBtn = e.target.closest("[data-sd-add]");
-    if (addBtn) { e.stopPropagation(); addToCart(+addBtn.dataset.sdAdd, 0, 1); return; }
-    const openItem = e.target.closest("[data-sd-open]");
-    if (openItem) { $("#searchDrop").hidden = true; openModal(+openItem.dataset.sdOpen); return; }
-    if (e.target.closest("#sdAll")) { $("#searchDrop").hidden = true; $("#shop").scrollIntoView({ behavior: "smooth" }); }
-  });
-  document.addEventListener("click", e => { if (!e.target.closest(".search")) $("#searchDrop").hidden = true; });
-  $("#sortSelect").addEventListener("change", e => { state.sort = e.target.value; renderGrid(); });
-  $("#resetFilters").addEventListener("click", () => {
-    state.q = ""; state.cat = "all"; $("#searchInput").value = ""; $("#searchDrop").hidden = true;
+  }
+
+  if ($("#searchInput")) {
+    const onSearchInput = () => {
+      state.q = norm($("#searchInput").value.trim());
+      if (state.q && state.cat !== "all") state.cat = "all";
+      renderCats(); renderGrid(); renderSearchDrop();
+    };
+    $("#searchInput").addEventListener("input", onSearchInput);
+    $("#searchInput").addEventListener("search", onSearchInput);
+    $("#searchInput").addEventListener("focus", () => { if (state.q) renderSearchDrop(); });
+    $("#searchInput").addEventListener("keydown", e => {
+      if (e.key === "Enter") { e.preventDefault(); goShopWithQuery(); }
+      else if (e.key === "Escape") { $("#searchDrop").hidden = true; }
+    });
+  }
+  if ($("#searchDrop")) {
+    $("#searchDrop").addEventListener("click", e => {
+      const addBtn = e.target.closest("[data-sd-add]");
+      if (addBtn) { e.stopPropagation(); addToCart(+addBtn.dataset.sdAdd, 0, 1); return; }
+      const openItem = e.target.closest("[data-sd-open]");
+      if (openItem) { $("#searchDrop").hidden = true; openModal(+openItem.dataset.sdOpen); return; }
+      if (e.target.closest("#sdAll")) goShopWithQuery();
+    });
+  }
+  document.addEventListener("click", e => { if ($("#searchDrop") && !e.target.closest(".search")) $("#searchDrop").hidden = true; });
+  if ($("#sortSelect")) $("#sortSelect").addEventListener("change", e => { state.sort = e.target.value; renderGrid(); });
+  if ($("#resetFilters")) $("#resetFilters").addEventListener("click", () => {
+    state.q = ""; state.cat = "all";
+    if ($("#searchInput")) $("#searchInput").value = "";
+    if ($("#searchDrop")) $("#searchDrop").hidden = true;
     renderCats(); renderGrid();
   });
 
@@ -307,7 +461,7 @@
     saveCart(); renderCart();
     const p = prodOf(id);
     if (!silent) toast(`Added ${p.name} · ${p.packs[pack].l}`);
-    const b = $("#cartBtn"); b.classList.remove("bump"); void b.offsetWidth; b.classList.add("bump");
+    const b = $("#cartBtn"); if (b) { b.classList.remove("bump"); void b.offsetWidth; b.classList.add("bump"); }
   }
   const totals = () => {
     const sub = state.cart.reduce((s, i) => s + prodOf(i.id).packs[i.pack].p * i.qty, 0);
@@ -317,11 +471,11 @@
   function renderCart() {
     state.cart = state.cart.filter(i => prodOf(i.id) && prodOf(i.id).packs[i.pack]);
     const t = totals();
-    $("#cartCount").textContent = t.count;
+    if ($("#cartCount")) $("#cartCount").textContent = t.count;
     if ($("#mobCartCount")) $("#mobCartCount").textContent = t.count;
     if (!state.cart.length) {
       $("#cartBody").innerHTML = `<div class="cart-empty"><svg viewBox="0 0 24 24" width="38" height="38" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M6 7h12l1 13H5z"/><path d="M9 7a3 3 0 0 1 6 0"/></svg><p>Your cart is empty.</p></div>`;
-      $("#cartFoot").innerHTML = `<button class="btn btn--ghost" id="contShop">Continue shopping</button>`;
+      $("#cartFoot").innerHTML = `<button class="btn btn--ghost" id="contShop">Browse shop</button>`;
       return;
     }
     $("#cartBody").innerHTML = state.cart.map((i, idx) => {
@@ -351,14 +505,35 @@
   });
   $("#cartFoot").addEventListener("click", e => {
     if (e.target.id === "checkoutBtn") { closeCart(); openCheckout(); }
-    if (e.target.id === "contShop") { closeCart(); $("#shop").scrollIntoView({ behavior: "smooth" }); }
+    if (e.target.id === "contShop") {
+      closeCart();
+      if ($("#shop")) $("#shop").scrollIntoView({ behavior: "smooth" });
+      else location.href = "shop.html";
+    }
   });
   const openCart = () => { renderCart(); $("#cartOverlay").hidden = false; document.body.style.overflow = "hidden"; };
   const closeCart = () => { $("#cartOverlay").hidden = true; document.body.style.overflow = ""; };
-  $("#cartBtn").onclick = openCart;
+  if ($("#cartBtn")) $("#cartBtn").onclick = openCart;
   if ($("#mobCart")) $("#mobCart").onclick = openCart;
   $("#cartClose").onclick = closeCart;
   $("#cartOverlay").addEventListener("mousedown", e => { if (e.target.id === "cartOverlay") closeCart(); });
+
+  const navToggle = $("#navToggle"), mobileDrawer = $("#mobileNavDrawer");
+  if (navToggle && mobileDrawer) {
+    navToggle.onclick = () => {
+      const opening = mobileDrawer.hidden;
+      mobileDrawer.hidden = !opening;
+      navToggle.setAttribute("aria-expanded", String(opening));
+      document.body.style.overflow = opening ? "hidden" : "";
+    };
+    mobileDrawer.addEventListener("click", e => {
+      if (e.target.tagName === "A") {
+        mobileDrawer.hidden = true;
+        navToggle.setAttribute("aria-expanded", "false");
+        document.body.style.overflow = "";
+      }
+    });
+  }
 
   /* ---------- full-screen checkout / payment ---------- */
   function openCheckout() {
@@ -439,14 +614,13 @@
   /* ---------- toast ---------- */
   let tt; function toast(msg) { const t = $("#toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(tt); tt = setTimeout(() => t.classList.remove("show"), 2000); }
 
-  /* public hooks for the chatbot */
   window.KLM_APP = { openProduct: openModal, addToCart, toast };
 
   renderCats(); renderGrid(); renderCart();
 
-  /* ---------- header compact + subtle GSAP fade-up ---------- */
+  /* ---------- transparent header scroll & subtle GSAP animations ---------- */
   const header = $("#siteHeader");
-  const onScroll = () => { if (header) header.classList.toggle("is-compact", window.scrollY > 36); };
+  const onScroll = () => { if (header) header.classList.toggle("is-scrolled", window.scrollY > 30); };
   window.addEventListener("scroll", onScroll, { passive: true });
   onScroll();
 
@@ -471,32 +645,41 @@
       });
     }
 
-    const tl = gsap.timeline({ defaults: { ease: "power3.out" } });
-    tl.from(".hero-kicker", { y: 16, opacity: 0, duration: 0.55 })
-      .from(".hero h1", { y: 28, opacity: 0, duration: 0.75 }, "-=0.35")
-      .from(".hero .lead", { y: 18, opacity: 0, duration: 0.65 }, "-=0.45")
-      .from(".hero-cta", { y: 14, opacity: 0, duration: 0.55 }, "-=0.4");
+    if ($(".hero")) {
+      const tl = gsap.timeline({ defaults: { ease: "power3.out" } });
+      tl.from(".hero-kicker", { y: 16, opacity: 0, duration: 0.55 })
+        .from(".hero h1", { y: 26, opacity: 0, duration: 0.7 }, "-=0.35")
+        .from(".hero .lead", { y: 16, opacity: 0, duration: 0.6 }, "-=0.4")
+        .from(".hero-cta", { y: 14, opacity: 0, duration: 0.5 }, "-=0.35");
+
+      if (ScrollTrigger) {
+        gsap.to(".video-bg video", {
+          yPercent: 10,
+          scale: 1.08,
+          ease: "none",
+          scrollTrigger: { trigger: ".hero", start: "top top", end: "bottom top", scrub: true }
+        });
+      }
+    }
 
     if (ScrollTrigger) {
-      gsap.to(".video-bg video", {
-        yPercent: 10,
-        scale: 1.1,
-        ease: "none",
-        scrollTrigger: { trigger: ".hero", start: "top top", end: "bottom top", scrub: true }
-      });
-
-      ScrollTrigger.batch(".reveal, .card, .combo-card", {
-        start: "top 90%",
-        once: true,
-        onEnter: batch => gsap.from(batch, {
-          y: 22,
-          opacity: 0,
-          duration: 0.6,
-          stagger: 0.05,
-          ease: "power2.out",
-          clearProps: "transform,opacity"
-        })
-      });
+      const below = [...document.querySelectorAll(".reveal, .card, .combo-card, .gal-card, .policy-card")]
+        .filter(el => el.getBoundingClientRect().top > window.innerHeight * 0.95);
+      if (below.length) {
+        gsap.set(below, { y: 22, opacity: 0 });
+        ScrollTrigger.batch(below, {
+          start: "top 92%",
+          once: true,
+          onEnter: batch => gsap.to(batch, {
+            y: 0,
+            opacity: 1,
+            duration: 0.55,
+            stagger: 0.04,
+            ease: "power2.out",
+            clearProps: "transform,opacity"
+          })
+        });
+      }
     }
   }
   initMotion();
