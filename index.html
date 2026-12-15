@@ -10,9 +10,16 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;1,600;1,700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=11">
+<link rel="stylesheet" href="css/style.css?v=12">
 </head>
 <body>
+
+<div class="intro-splash" id="introSplash" aria-hidden="true">
+  <div class="intro-inner">
+    <img src="images/klm-logo.jpg" alt="KLM Enterprises logo">
+    <div class="intro-bar"><i></i></div>
+  </div>
+</div>
 
 <div class="scroll-line" id="scrollLine" aria-hidden="true"></div>
 
@@ -110,6 +117,20 @@
     </div>
   </section>
 
+  <!-- Card-style product reviews (real catalogue ratings & review counts) -->
+  <section class="section section--cream" id="reviews" aria-labelledby="reviews-title">
+    <div class="wrap">
+      <div class="section-head--row reveal">
+        <div>
+          <p class="eyebrow">Catalogue ratings</p>
+          <h2 class="h-section" id="reviews-title">Loved across <em>everyday</em> tables</h2>
+        </div>
+        <a href="shop.html" class="text-link">Explore all products →</a>
+      </div>
+      <div class="reviews-grid" id="reviewsGrid"></div>
+    </div>
+  </section>
+
   <!-- Concise teasers linking to Our Story & Gallery pages -->
   <section class="section section--cocoa2" aria-labelledby="explore-title">
     <div class="wrap story-split">
@@ -140,7 +161,7 @@
 <script src="js/config.js"></script>
 <script src="js/products.js"></script>
 <script src="js/rag.js?v=3"></script>
-<script src="js/app.js?v=11"></script>
+<script src="js/app.js?v=12"></script>
 <script src="js/chatbot.js"></script>
 </body>
 </html>

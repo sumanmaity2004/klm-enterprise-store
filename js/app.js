@@ -99,9 +99,8 @@
 
       <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-      <button class="chat-fab" id="chatFab" aria-label="Open AI assistant">
-        <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>
-        <span>Ask KLM AI</span>
+      <button class="chat-fab" id="chatFab" aria-label="Open KLM AI assistant" title="Ask KLM AI">
+        <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>
       </button>
       <section class="chat" id="chat" hidden aria-label="KLM AI assistant">
         <header class="chat-head">
@@ -242,6 +241,27 @@
   const BEST_IDS = [1001, 1007, 1013, 1018, 1003, 1017];
   if ($("#bestGrid")) {
     $("#bestGrid").innerHTML = BEST_IDS.map(prodOf).filter(Boolean).map(productCard).join("");
+  }
+
+  /* ---------- card-style reviews (real catalogue ratings & highlights) ---------- */
+  if ($("#reviewsGrid")) {
+    const topReviewed = [...P].sort((a, b) => b.reviews - a.reviews).slice(0, 6);
+    $("#reviewsGrid").innerHTML = topReviewed.map(p => `
+      <article class="rev-card" data-open="${p.id}" role="button" tabindex="0">
+        <div class="rev-top">
+          ${stars(p.rating)}
+          <span class="rev-score">${p.rating} / 5</span>
+        </div>
+        <p class="rev-quote">“${esc(p.tagline)}.”</p>
+        <p class="rev-highlight">${esc(p.highlights[0] || "")}</p>
+        <div class="rev-foot">
+          <img src="${img(p)}" alt="${esc(p.name)}" loading="lazy">
+          <div>
+            <b>${esc(p.name)}</b>
+            <small>${esc(catOf(p.cat).name)} · ${p.reviews.toLocaleString("en-IN")} reviews</small>
+          </div>
+        </div>
+      </article>`).join("");
   }
 
   /* ---------- value combos (real products & exact pack prices) ---------- */
@@ -676,7 +696,13 @@
   }
   function closeCheckout() { $("#coOverlay").hidden = true; document.body.style.overflow = ""; }
   $("#coClose").onclick = closeCheckout;
-  document.addEventListener("keydown", e => { if (e.key === "Escape") { closeModal(); closeCart(); closeCheckout(); } });
+  document.addEventListener("keydown", e => {
+    if (e.key === "Escape") { closeModal(); closeCart(); closeCheckout(); return; }
+    if ((e.key === "Enter" || e.key === " ") && e.target.matches("[data-open][role='button']")) {
+      e.preventDefault();
+      openModal(+e.target.dataset.open);
+    }
+  });
 
   /* ---------- toast ---------- */
   let tt; function toast(msg) { const t = $("#toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(tt); tt = setTimeout(() => t.classList.remove("show"), 2000); }
@@ -684,6 +710,18 @@
   window.KLM_APP = { openProduct: openModal, addToCart, toast };
 
   renderCats(); renderGrid(); renderCart();
+
+  /* ---------- intro logo splash -> hero video reveal ---------- */
+  const splash = $("#introSplash");
+  if (splash) {
+    const hideSplash = () => splash.classList.add("is-done");
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      hideSplash();
+    } else {
+      setTimeout(hideSplash, 1050);
+      splash.addEventListener("click", hideSplash);
+    }
+  }
 
   /* ---------- transparent header scroll & subtle GSAP animations ---------- */
   const header = $("#siteHeader");
@@ -713,7 +751,7 @@
     }
 
     if ($(".hero")) {
-      const tl = gsap.timeline({ defaults: { ease: "power3.out" } });
+      const tl = gsap.timeline({ delay: splash ? 0.95 : 0, defaults: { ease: "power3.out" } });
       tl.from(".hero-kicker", { y: 16, opacity: 0, duration: 0.55 })
         .from(".hero h1", { y: 26, opacity: 0, duration: 0.7 }, "-=0.35")
         .from(".hero .lead", { y: 16, opacity: 0, duration: 0.6 }, "-=0.4")
@@ -730,7 +768,7 @@
     }
 
     if (ScrollTrigger) {
-      const below = [...document.querySelectorAll(".reveal, .card, .combo-card, .gal-card, .policy-card")]
+      const below = [...document.querySelectorAll(".reveal, .card, .combo-card, .gal-card, .policy-card, .rev-card")]
         .filter(el => el.getBoundingClientRect().top > window.innerHeight * 0.95);
       if (below.length) {
         gsap.set(below, { y: 22, opacity: 0 });
