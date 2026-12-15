@@ -127,67 +127,70 @@
   function mountFooter() {
     const f = $("#siteFooter");
     if (!f) return;
+    const isContact = (location.pathname.split("/").pop() || "").toLowerCase() === "contact.html";
+    const actionHref = isContact ? "shop.html" : "contact.html";
+    const actionLabel = isContact ? "Shop All" : "Contact Us";
     f.innerHTML = `
       <div class="wrap">
-        <div class="footer-top-bar">
-          <div class="footer-live-status">
-            <span class="live-dot" aria-hidden="true"></span>
-            <span>${esc(C.ADDRESS)} · Local Dispatch (1–2 Days) · Free above ${esc(money(C.FREE_DELIVERY_ABOVE))}</span>
+        <div class="b16-panel">
+          <div class="b16-head">
+            <span class="b16-badge" aria-hidden="true">K</span>
+            <span class="b16-mark">KLM</span>
+            <span class="b16-title">Delivery &amp; Hours</span>
           </div>
-          <button type="button" class="back-to-top" id="backToTop" aria-label="Back to top">
-            <span>Back to top</span>
-            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
-          </button>
-        </div>
 
-        <div class="footer-grid">
-          <div class="footer-brand">
-            <div class="logo">
-              <svg class="logo-svg" viewBox="0 0 40 40" width="38" height="38" fill="none" aria-hidden="true">
-                <rect x="1" y="1" width="38" height="38" rx="10" stroke="currentColor" stroke-opacity=".35"/>
-                <text x="20" y="24.5" text-anchor="middle" fill="#C9973F" font-family="'Playfair Display',Georgia,serif" font-weight="700" font-size="13" letter-spacing=".5">KLM</text>
-              </svg>
-              <span class="logo-text"><b>KLM Enterprise</b></span>
+          <div class="b16-row">
+            <div><b>Local Dispatch:</b> 1–2 working days after phone confirmation.</div>
+            <div><b>Free Delivery:</b> Orders above ${esc(money(C.FREE_DELIVERY_ABOVE))} (${esc(money(C.DELIVERY_FEE))} flat below).</div>
+          </div>
+
+          <div class="b16-split">
+            <div class="b16-addr">
+              ${esc(C.ADDRESS)}
+              <small>${esc(C.PHONE)} · ${esc(C.EMAIL)}</small>
             </div>
-            <p>Genuine Nestlé favourites · Beverages, chocolates, noodles, dairy &amp; pet care · Independent retailer.</p>
-            <div class="footer-contact-icons">
-              <a href="${esc(telHref)}" class="footer-icon-link" aria-label="Call ${esc(C.PHONE)}" title="Call ${esc(C.PHONE)}">
-                <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
-              </a>
-              <a href="${esc(waHref)}" target="_blank" rel="noopener noreferrer" class="footer-icon-link" aria-label="WhatsApp" title="WhatsApp">
-                <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
-              </a>
-              <a href="mailto:${esc(C.EMAIL)}" class="footer-icon-link" aria-label="Email ${esc(C.EMAIL)}" title="Email ${esc(C.EMAIL)}">
-                <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
-              </a>
-            </div>
+            <a href="${actionHref}" class="b16-btn">${actionLabel}</a>
           </div>
 
-          <div class="footer-col">
-            <h4>Pages</h4>
-            <a href="index.html">Home</a>
-            <a href="shop.html">Shop</a>
-            <a href="story.html">Our Story</a>
-            <a href="gallery.html">Gallery</a>
-            <a href="contact.html">Contact</a>
-          </div>
-
-          <div class="footer-col">
-            <h4>Departments</h4>
-            <a href="shop.html?cat=beverages">Beverages</a>
-            <a href="shop.html?cat=chocolate">Chocolate &amp; Sweets</a>
-            <a href="shop.html?cat=food">Food &amp; Cooking</a>
-            <a href="shop.html?cat=dairy">Dairy</a>
-            <a href="shop.html?cat=pet">Pet Care</a>
+          <div class="b16-note">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+            <span>Order online for local delivery. We confirm every order by phone and settle by cash or UPI on arrival.</span>
           </div>
         </div>
 
-        <div class="footer-bottom">
-          <span>© ${new Date().getFullYear()} KLM Enterprise · Independent retailer</span>
-          <span class="footer-powered">Powered by <a href="https://github.com/sumanmaity2004" target="_blank" rel="noopener noreferrer">Suman Maity ↗</a></span>
+        <div class="b16-bottom">
+          <nav class="b16-links" aria-label="Footer navigation">
+            <a href="index.html">
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+              <span>Home</span>
+            </a>
+            <a href="shop.html">
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 7h12l1 13H5z"/><path d="M9 7a3 3 0 0 1 6 0"/></svg>
+              <span>Shop</span>
+            </a>
+            <a href="story.html">
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+              <span>Our Story</span>
+            </a>
+            <a href="gallery.html">
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><rect width="18" height="18" x="3" y="3" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg>
+              <span>Gallery</span>
+            </a>
+            <a href="${esc(waHref)}" target="_blank" rel="noopener noreferrer">
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+              <span>WhatsApp</span>
+            </a>
+          </nav>
+
+          <div class="b16-credit">
+            <span>Powered by <a href="https://github.com/sumanmaity2004" target="_blank" rel="noopener noreferrer">Suman Maity ↗</a></span>
+            <span>|</span>
+            <span>Independent Retailer</span>
+            <span>|</span>
+            <span>© ${new Date().getFullYear()} KLM Enterprise</span>
+          </div>
         </div>
       </div>`;
-    $("#backToTop").onclick = () => window.scrollTo({ top: 0, behavior: "smooth" });
   }
   mountFooter();
 
