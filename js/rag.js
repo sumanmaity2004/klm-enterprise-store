@@ -155,7 +155,7 @@
   async function checkServer() {
     if (serverState.checked) return serverState;
     serverState.checked = true;
-    if (!location.protocol.startsWith("http")) return serverState;
+    if (!location.protocol.startsWith("http") || location.hostname.endsWith(".github.io")) return serverState;
     try {
       const res = await fetch("/api/health");
       if (res.ok) {
